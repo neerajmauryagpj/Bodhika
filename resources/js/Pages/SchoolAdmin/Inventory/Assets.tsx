@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,6 +41,7 @@ const assetDefault = {
 };
 
 export default function Assets({ assets, categories, filters, stats }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const { flash } = usePage<PageProps>().props;
     const [open, setOpen]     = useState(false);
     const [editing, setEditing] = useState<Asset | null>(null);
@@ -101,7 +103,7 @@ export default function Assets({ assets, categories, filters, stats }: Props) {
                 {/* Stats */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {[
-                        { label: 'Total Value', value: `৳${stats.total_value.toLocaleString()}`, color: 'text-indigo-600', icon: DollarSign },
+                        { label: 'Total Value', value: `${currencySymbol}${stats.total_value.toLocaleString()}`, color: 'text-indigo-600', icon: DollarSign },
                         { label: 'Active', value: stats.active, color: 'text-green-600', icon: CheckCircle2 },
                         { label: 'In Maintenance', value: stats.maintenance, color: 'text-amber-600', icon: Wrench },
                         { label: 'Disposed', value: stats.disposed, color: 'text-slate-500', icon: Trash2 },
@@ -163,8 +165,8 @@ export default function Assets({ assets, categories, filters, stats }: Props) {
                                     </TableCell>
                                     <TableCell className="text-sm text-slate-500">{a.category ?? '—'}</TableCell>
                                     <TableCell className="text-sm text-slate-500">{a.location ?? '—'}</TableCell>
-                                    <TableCell className="text-right text-sm text-slate-500">৳{Number(a.purchase_price).toLocaleString()}</TableCell>
-                                    <TableCell className="text-right font-semibold text-sm text-slate-900 dark:text-white">৳{Number(a.current_value).toLocaleString()}</TableCell>
+                                    <TableCell className="text-right text-sm text-slate-500">{currencySymbol}{Number(a.purchase_price).toLocaleString()}</TableCell>
+                                    <TableCell className="text-right font-semibold text-sm text-slate-900 dark:text-white">{currencySymbol}{Number(a.current_value).toLocaleString()}</TableCell>
                                     <TableCell>
                                         <Badge className={`border-0 text-xs capitalize ${STATUS_STYLE[a.status] ?? ''}`}>{a.status}</Badge>
                                     </TableCell>
@@ -207,12 +209,12 @@ export default function Assets({ assets, categories, filters, stats }: Props) {
                                 <Input type="date" value={form.purchase_date} onChange={e => setForm(p => ({ ...p, purchase_date: e.target.value }))} />
                             </div>
                             <div className="space-y-1.5">
-                                <Label>Purchase Price (৳) <span className="text-red-500">*</span></Label>
+                                <Label>Purchase Price ({currencySymbol}) <span className="text-red-500">*</span></Label>
                                 <Input type="number" min="0" value={form.purchase_price} onChange={e => setForm(p => ({ ...p, purchase_price: e.target.value }))} />
                             </div>
                             {editing && (
                                 <div className="space-y-1.5">
-                                    <Label>Current Value (৳)</Label>
+                                    <Label>Current Value ({currencySymbol})</Label>
                                     <Input type="number" min="0" value={form.current_value} onChange={e => setForm(p => ({ ...p, current_value: e.target.value }))} />
                                 </div>
                             )}

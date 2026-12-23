@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { useForm, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,6 +34,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export default function SubscriptionsIndex({ subscriptions, schools, packages, coupons, kpi, filters }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const [showModal, setShowModal] = useState(false);
     const [editSub, setEditSub]     = useState<Sub | null>(null);
     const [delSub, setDelSub]       = useState<Sub | null>(null);
@@ -210,7 +212,7 @@ export default function SubscriptionsIndex({ subscriptions, schools, packages, c
                             <Label>Package *</Label>
                             <Select value={form.data.package_id} onValueChange={v => form.setData('package_id', v)}>
                                 <SelectTrigger><SelectValue placeholder="Select package" /></SelectTrigger>
-                                <SelectContent>{packages.map(p => <SelectItem key={p.id} value={String(p.id)}>{p.name} (${p.price_monthly}/mo)</SelectItem>)}</SelectContent>
+                                <SelectContent>{packages.map(p => <SelectItem key={p.id} value={String(p.id)}>{p.name} ({currencySymbol}{p.price_monthly}/mo)</SelectItem>)}</SelectContent>
                             </Select>
                             {form.errors.package_id && <p className="text-xs text-red-500 mt-1">{form.errors.package_id}</p>}
                         </div>
@@ -237,7 +239,7 @@ export default function SubscriptionsIndex({ subscriptions, schools, packages, c
                                 </Select>
                             </div>
                             <div>
-                                <Label>Amount Paid ($)</Label>
+                                <Label>Amount Paid ({currencySymbol})</Label>
                                 <Input type="number" step="0.01" value={form.data.amount_paid} onChange={e => form.setData('amount_paid', e.target.value)} />
                             </div>
                         </div>
@@ -252,7 +254,7 @@ export default function SubscriptionsIndex({ subscriptions, schools, packages, c
                                     <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="_none">None</SelectItem>
-                                        {coupons.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.code} ({c.type === 'percent' ? `${c.value}%` : `$${c.value}`})</SelectItem>)}
+                                        {coupons.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.code} ({c.type === 'percent' ? `${c.value}%` : `${currencySymbol}${c.value}`})</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>

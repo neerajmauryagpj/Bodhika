@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useForm, router } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -34,6 +35,7 @@ function InfoRow({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default function StaffShow({ staff }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const [docOpen, setDocOpen] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm<{ title: string; file: File | null }>({
@@ -128,7 +130,7 @@ export default function StaffShow({ staff }: Props) {
                                 <InfoRow label="Designation"   value={staff.designation?.name} />
                                 <InfoRow label="Joining Date"  value={staff.joining_date ? new Date(staff.joining_date).toLocaleDateString() : undefined} />
                                 <InfoRow label="Salary Type"   value={staff.salary_type === 'fixed' ? 'Fixed Monthly' : 'Hourly'} />
-                                <InfoRow label="Salary"        value={staff.salary ? `BDT ${Number(staff.salary).toLocaleString()}` : undefined} />
+                                <InfoRow label="Salary"        value={staff.salary ? `${currencySymbol}${Number(staff.salary).toLocaleString()}` : undefined} />
                                 <InfoRow label="Status"        value={staff.status.replace('_', ' ')} />
                                 {staff.notes && <InfoRow label="Notes" value={staff.notes} />}
                             </CardContent>

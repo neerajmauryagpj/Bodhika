@@ -41,6 +41,7 @@ export interface AcademicYear {
 }
 
 export interface PageProps {
+    currencySymbol: string;
     auth: {
         user: User | null;
     };

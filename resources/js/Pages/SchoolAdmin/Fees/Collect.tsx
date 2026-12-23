@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm, router, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,6 +27,7 @@ interface Props {
 }
 
 export default function CollectFee({ student, structures, classes }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const { flash } = usePage<PageProps>().props;
     const [searchId, setSearchId] = useState('');
 
@@ -129,7 +131,7 @@ export default function CollectFee({ student, structures, classes }: Props) {
                                         <SelectContent>
                                             {structures.map(s => (
                                                 <SelectItem key={s.id} value={String(s.id)}>
-                                                    {s.fee_category?.name} — ৳{Number(s.amount).toLocaleString()} ({s.frequency}) · {s.academic_year}
+                                                    {s.fee_category?.name} — {currencySymbol}{Number(s.amount).toLocaleString()} ({s.frequency}) · {s.academic_year}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -139,7 +141,7 @@ export default function CollectFee({ student, structures, classes }: Props) {
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
-                                        <Label>Amount Due (৳) <span className="text-red-500">*</span></Label>
+                                        <Label>Amount Due ({currencySymbol}) <span className="text-red-500">*</span></Label>
                                         <Input type="number" min="0" step="0.01" value={data.amount_due} onChange={e => setData('amount_due', e.target.value)} />
                                         {errors.amount_due && <p className="text-xs text-red-500">{errors.amount_due}</p>}
                                     </div>
@@ -151,11 +153,11 @@ export default function CollectFee({ student, structures, classes }: Props) {
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
-                                        <Label>Discount (৳)</Label>
+                                        <Label>Discount ({currencySymbol})</Label>
                                         <Input type="number" min="0" step="0.01" value={data.discount} onChange={e => setData('discount', e.target.value)} />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label>Fine (৳)</Label>
+                                        <Label>Fine ({currencySymbol})</Label>
                                         <Input type="number" min="0" step="0.01" value={data.fine} onChange={e => setData('fine', e.target.value)} />
                                     </div>
                                 </div>
@@ -164,20 +166,20 @@ export default function CollectFee({ student, structures, classes }: Props) {
                                 <div className="rounded-lg bg-slate-50 dark:bg-slate-900 px-4 py-3 flex items-center justify-between">
                                     <div className="text-sm text-slate-500">Net Due</div>
                                     <div className="font-bold text-lg text-slate-900 dark:text-white">
-                                        ৳{(Number(data.amount_due || 0) + Number(data.fine || 0) - Number(data.discount || 0)).toLocaleString()}
+                                        {currencySymbol}{(Number(data.amount_due || 0) + Number(data.fine || 0) - Number(data.discount || 0)).toLocaleString()}
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
-                                        <Label>Amount Paid (৳) <span className="text-red-500">*</span></Label>
+                                        <Label>Amount Paid ({currencySymbol}) <span className="text-red-500">*</span></Label>
                                         <Input type="number" min="0" step="0.01" value={data.amount_paid} onChange={e => setData('amount_paid', e.target.value)} />
                                         {errors.amount_paid && <p className="text-xs text-red-500">{errors.amount_paid}</p>}
                                     </div>
                                     <div className="space-y-1.5">
                                         <Label>Balance</Label>
                                         <div className={`h-10 rounded-md border px-3 flex items-center font-semibold ${balance > 0 ? 'text-red-600 border-red-200 bg-red-50 dark:bg-red-950/20' : 'text-green-600 border-green-200 bg-green-50 dark:bg-green-950/20'}`}>
-                                            {balance > 0 ? `৳${balance.toLocaleString()}` : 'Fully Paid'}
+                                            {balance > 0 ? `${currencySymbol}${balance.toLocaleString()}` : 'Fully Paid'}
                                         </div>
                                     </div>
                                 </div>

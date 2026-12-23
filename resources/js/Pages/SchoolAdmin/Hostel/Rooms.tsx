@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,6 +29,7 @@ const STATUS_STYLE: Record<string, string> = {
 const rDefault = { room_no: '', floor: '', type: 'double', capacity: '2', ac: 'false', monthly_fee: '0' };
 
 export default function HostelRooms({ hostel, rooms }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const { flash } = usePage<PageProps>().props;
     const [open, setOpen]     = useState(false);
     const [editing, setEditing] = useState<Room | null>(null);
@@ -106,7 +108,7 @@ export default function HostelRooms({ hostel, rooms }: Props) {
                                     <TableCell className="text-center text-sm">{r.capacity}</TableCell>
                                     <TableCell className="text-center text-sm font-medium text-indigo-600">{r.occupied}</TableCell>
                                     <TableCell className="text-sm">{r.ac ? '✓' : '—'}</TableCell>
-                                    <TableCell className="text-right text-sm">৳{Number(r.monthly_fee).toLocaleString()}</TableCell>
+                                    <TableCell className="text-right text-sm">{currencySymbol}{Number(r.monthly_fee).toLocaleString()}</TableCell>
                                     <TableCell>
                                         <Badge className={`border-0 text-xs capitalize ${STATUS_STYLE[r.status] ?? ''}`}>{r.status}</Badge>
                                     </TableCell>
@@ -156,7 +158,7 @@ export default function HostelRooms({ hostel, rooms }: Props) {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <Label>Monthly Fee (৳)</Label>
+                                <Label>Monthly Fee ({currencySymbol})</Label>
                                 <Input type="number" min="0" value={form.monthly_fee} onChange={e => setForm(p => ({ ...p, monthly_fee: e.target.value }))} />
                             </div>
                             <div className="space-y-1.5">

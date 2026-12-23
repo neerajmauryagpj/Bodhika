@@ -9,6 +9,7 @@ use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class FeeSeeder extends Seeder
 {
@@ -87,6 +88,7 @@ class FeeSeeder extends Seeder
                         'school_id'        => $sid,
                         'student_id'       => $student->id,
                         'fee_structure_id' => $tuitionStruct->id,
+                        'receipt_no' => 'RCPT-' . strtoupper(Str::random(10)),
                         'amount_due'       => $amountDue,
                         'amount_paid'      => $amountPaid,
                         'discount'         => 0,
@@ -108,6 +110,7 @@ class FeeSeeder extends Seeder
                         'school_id'        => $sid,
                         'student_id'       => $student->id,
                         'fee_structure_id' => $examStruct->id,
+                        'receipt_no' => 'RCPT-' . strtoupper(Str::random(10)),
                         'amount_due'       => (float) $examStruct->amount,
                         'amount_paid'      => (float) $examStruct->amount,
                         'discount'         => 0,

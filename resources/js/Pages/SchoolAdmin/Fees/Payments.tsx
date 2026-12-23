@@ -1,5 +1,6 @@
 import { router, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -34,13 +35,15 @@ const METHOD_LABELS: Record<string, string> = {
 };
 
 export default function FeePayments({ payments, classes, filters, stats }: Props) {
+    const currencySymbol = useCurrencySymbol();
+
     function applyFilter(key: string, value: string) {
         router.get('/school/fees/payments', { ...filters, [key]: value || undefined }, { preserveScroll: true });
     }
 
     const statCards = [
-        { label: 'Total Collected', value: `৳${stats.total_collected?.toLocaleString() ?? 0}`, color: 'text-green-600', icon: DollarSign },
-        { label: 'Outstanding', value: `৳${Math.max(0, stats.total_outstanding ?? 0).toLocaleString()}`, color: 'text-red-600', icon: TrendingDown },
+        { label: 'Total Collected', value: `${currencySymbol}${stats.total_collected?.toLocaleString() ?? 0}`, color: 'text-green-600', icon: DollarSign },
+        { label: 'Outstanding', value: `${currencySymbol}${Math.max(0, stats.total_outstanding ?? 0).toLocaleString()}`, color: 'text-red-600', icon: TrendingDown },
         { label: 'Paid Receipts', value: stats.paid_count, color: 'text-indigo-600', icon: CheckCircle2 },
         { label: 'Pending', value: stats.pending_count, color: 'text-amber-600', icon: Clock },
     ];
@@ -140,10 +143,10 @@ export default function FeePayments({ payments, classes, filters, stats }: Props
                                             <p className="text-sm text-slate-700 dark:text-slate-300">{p.fee_structure?.fee_category?.name}</p>
                                             <p className="text-xs text-slate-400">{p.fee_structure?.academic_year} {p.month_year ? `· ${p.month_year}` : ''}</p>
                                         </TableCell>
-                                        <TableCell className="text-right text-sm">৳{Number(p.amount_due).toLocaleString()}</TableCell>
-                                        <TableCell className="text-right text-sm font-semibold text-green-600">৳{Number(p.amount_paid).toLocaleString()}</TableCell>
+                                        <TableCell className="text-right text-sm">{currencySymbol}{Number(p.amount_due).toLocaleString()}</TableCell>
+                                        <TableCell className="text-right text-sm font-semibold text-green-600">{currencySymbol}{Number(p.amount_paid).toLocaleString()}</TableCell>
                                         <TableCell className={`text-right text-sm font-medium ${Number(balance) > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                                            {Number(balance) > 0 ? `৳${Number(balance).toLocaleString()}` : '—'}
+                                            {Number(balance) > 0 ? `${currencySymbol}${Number(balance).toLocaleString()}` : '—'}
                                         </TableCell>
                                         <TableCell className="text-xs text-slate-500">{METHOD_LABELS[p.method] ?? p.method}</TableCell>
                                         <TableCell className="text-xs text-slate-500">

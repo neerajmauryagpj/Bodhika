@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,6 +29,7 @@ interface Props {
 const aDefault = { hostel_id: '', room_id: '', student_search: '', student_id: '', bed_no: '', joining_date: new Date().toISOString().split('T')[0], fee_linked: 'true', notes: '' };
 
 export default function HostelAllocations({ allocations, hostels, filters }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const { flash } = usePage<PageProps>().props;
     const [open, setOpen]         = useState(false);
     const [vacateOpen, setVacateOpen] = useState<Allocation | null>(null);
@@ -189,7 +191,7 @@ export default function HostelAllocations({ allocations, hostels, filters }: Pro
                                     <SelectContent>
                                         {rooms.map(r => (
                                             <SelectItem key={r.id} value={String(r.id)}>
-                                                Room {r.room_no} {r.floor ? `(${r.floor})` : ''} — {r.type}{r.ac ? ' AC' : ''} · {r.capacity - r.occupied} beds left · ৳{Number(r.monthly_fee).toLocaleString()}/mo
+                                                Room {r.room_no} {r.floor ? `(${r.floor})` : ''} — {r.type}{r.ac ? ' AC' : ''} · {r.capacity - r.occupied} beds left · {currencySymbol}{Number(r.monthly_fee).toLocaleString()}/mo
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

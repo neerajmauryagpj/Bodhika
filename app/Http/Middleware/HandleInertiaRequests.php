@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => session('success'),
                 'error'   => fn () => session('error'),
             ],
+            'currencySymbol' => fn () => config('currency.symbol', '₹'),
             'faviconUrl' => fn () => once(function () {
                 $path = PlatformSetting::get('platform_favicon');
                 return $path ? asset('storage/' . $path) : null;

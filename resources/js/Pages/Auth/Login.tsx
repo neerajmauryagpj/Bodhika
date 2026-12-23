@@ -100,7 +100,7 @@ export default function Login() {
                         </svg>
                     </div>
                     <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                        Genius SMS
+                        Bodhika
                     </h1>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                         School Management System
@@ -232,7 +232,7 @@ export default function Login() {
                 </Card>
 
                 <p className="text-center text-xs text-slate-400 dark:text-slate-600 mt-6">
-                    &copy; {new Date().getFullYear()} Genius SMS by xgenious. All rights reserved.
+                    &copy; {new Date().getFullYear()} Bodhika by Neeraj Maurya. All rights reserved.
                 </p>
             </div>
         </AuthLayout>

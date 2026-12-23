@@ -29,12 +29,13 @@ const schema = z.object({
 });
 type FormData = z.infer<typeof schema>;
 
+
 export default function SubjectsIndex() {
     const { subjects, classes } = usePage<Props>().props;
     const [open, setOpen]       = useState(false);
     const [editing, setEditing] = useState<Subject | null>(null);
 
-    const { register, handleSubmit, reset, setValue, formState: { errors, isSubmitting } } =
+    const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } =
         useForm<FormData>({ resolver: zodResolver(schema), defaultValues: { type: 'theory', full_marks: 100, pass_marks: 33 } });
 
     const openCreate = () => { reset({ type: 'theory', full_marks: 100, pass_marks: 33 }); setEditing(null); setOpen(true); };
@@ -51,7 +52,7 @@ export default function SubjectsIndex() {
     const destroy = (s: Subject) => {
         if (confirm(`Delete "${s.name}"?`)) router.delete(`/school/subjects/${s.id}`);
     };
-
+    const formData = watch();
     return (
         <AppLayout breadcrumbs={[{ label: 'School Setup' }, { label: 'Subjects' }]}>
             <Head title="Subjects" />
@@ -145,6 +146,7 @@ export default function SubjectsIndex() {
                                         {classes.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
+                                <pre>{JSON.stringify(formData, null, 2)}</pre>
                                 {errors.class_id && <p className="text-xs text-red-500">{errors.class_id.message}</p>}
                             </div>
                             <div className="space-y-1.5">

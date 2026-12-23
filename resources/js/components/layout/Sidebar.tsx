@@ -234,7 +234,7 @@ export default function Sidebar() {
                         </svg>
                     </div>
                     {!sidebarCollapsed && (
-                        <span className="ml-2.5 font-bold text-slate-900 dark:text-white text-sm tracking-tight">Genius SMS</span>
+                        <span className="ml-2.5 font-bold text-slate-900 dark:text-white text-sm tracking-tight">Bodhika</span>
                     )}
                 </div>
 

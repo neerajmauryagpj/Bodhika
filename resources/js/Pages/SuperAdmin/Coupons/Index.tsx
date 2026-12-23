@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { useForm, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +19,7 @@ interface Coupon {
 interface Props { coupons: Coupon[]; }
 
 export default function CouponsIndex({ coupons }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const [showModal, setShowModal] = useState(false);
     const [editCoupon, setEditCoupon] = useState<Coupon | null>(null);
     const [delCoupon, setDelCoupon]   = useState<Coupon | null>(null);
@@ -87,7 +89,7 @@ export default function CouponsIndex({ coupons }: Props) {
                                         <tr key={c.id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                             <td className="py-3 px-4 font-mono font-semibold text-indigo-600 dark:text-indigo-400">{c.code}</td>
                                             <td className="py-3 px-4">
-                                                {c.type === 'percent' ? `${c.value}%` : `$${c.value}`}
+                                                {c.type === 'percent' ? `${c.value}%` : `${currencySymbol}${c.value}`}
                                             </td>
                                             <td className="py-3 px-4 text-slate-500">
                                                 {c.used_count} / {c.max_uses === 0 ? '∞' : c.max_uses}
@@ -134,7 +136,7 @@ export default function CouponsIndex({ coupons }: Props) {
                                     <SelectTrigger><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="percent">Percentage (%)</SelectItem>
-                                        <SelectItem value="fixed">Fixed Amount ($)</SelectItem>
+                                        <SelectItem value="fixed">Fixed Amount ({currencySymbol})</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>

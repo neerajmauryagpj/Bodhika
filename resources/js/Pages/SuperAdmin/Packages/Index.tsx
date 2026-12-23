@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { useForm, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,6 +22,7 @@ interface Props { packages: Pkg[]; availableModules: string[]; }
 const moduleLabel = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 export default function PackagesIndex({ packages, availableModules }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const [showModal, setShowModal] = useState(false);
     const [editPkg, setEditPkg]     = useState<Pkg | null>(null);
     const [delPkg, setDelPkg]       = useState<Pkg | null>(null);
@@ -94,11 +96,11 @@ export default function PackagesIndex({ packages, availableModules }: Props) {
                                 <div className="grid grid-cols-2 gap-2 text-sm">
                                     <div className="bg-slate-50 dark:bg-slate-800 rounded p-2">
                                         <p className="text-xs text-slate-400">Monthly</p>
-                                        <p className="font-semibold">${p.price_monthly}</p>
+                                        <p className="font-semibold">{currencySymbol}{p.price_monthly}</p>
                                     </div>
                                     <div className="bg-slate-50 dark:bg-slate-800 rounded p-2">
                                         <p className="text-xs text-slate-400">Yearly</p>
-                                        <p className="font-semibold">${p.price_yearly}</p>
+                                        <p className="font-semibold">{currencySymbol}{p.price_yearly}</p>
                                     </div>
                                 </div>
                                 <div className="text-xs text-slate-500 flex gap-3">
@@ -146,12 +148,12 @@ export default function PackagesIndex({ packages, availableModules }: Props) {
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <Label>Monthly Price ($) *</Label>
+                                <Label>Monthly Price ({currencySymbol}) *</Label>
                                 <Input type="number" step="0.01" value={form.data.price_monthly} onChange={e => form.setData('price_monthly', e.target.value)} />
                                 {form.errors.price_monthly && <p className="text-xs text-red-500 mt-1">{form.errors.price_monthly}</p>}
                             </div>
                             <div>
-                                <Label>Yearly Price ($) *</Label>
+                                <Label>Yearly Price ({currencySymbol}) *</Label>
                                 <Input type="number" step="0.01" value={form.data.price_yearly} onChange={e => form.setData('price_yearly', e.target.value)} />
                             </div>
                         </div>

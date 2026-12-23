@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +22,7 @@ interface Props {
 const STEPS = ['Personal Info', 'Employment Details', 'Notes & Status'];
 
 export default function StaffCreate({ departments, designations }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const [step, setStep] = useState(0);
 
     const { data, setData, post, processing, errors } = useForm({
@@ -236,7 +238,7 @@ export default function StaffCreate({ departments, designations }: Props) {
                                         </Select>
                                     </div>
                                     <div className="space-y-1.5">
-                                        <Label>Salary (BDT)</Label>
+                                        <Label>Salary ({currencySymbol})</Label>
                                         <Input type="number" min="0" value={data.salary} onChange={e => setData('salary', e.target.value)} placeholder="e.g. 25000" />
                                         {errors.salary && <p className="text-xs text-red-500">{errors.salary}</p>}
                                     </div>

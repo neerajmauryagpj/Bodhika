@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,6 +16,7 @@ interface OverdueIssue {
 interface Summary { count: number; total_fine_est: number; }
 
 export default function OverdueBooks({ overdue, summary }: { overdue: OverdueIssue[]; summary: Summary }) {
+    const currencySymbol = useCurrencySymbol();
     return (
         <AppLayout title="Library — Overdue Books">
             <div className="space-y-6">
@@ -43,7 +45,7 @@ export default function OverdueBooks({ overdue, summary }: { overdue: OverdueIss
                         <CardContent className="p-4 flex items-center gap-3">
                             <DollarSign className="w-5 h-5 text-amber-500" />
                             <div>
-                                <p className="text-xl font-bold text-amber-600">৳{summary.total_fine_est?.toLocaleString()}</p>
+                                <p className="text-xl font-bold text-amber-600">{currencySymbol}{summary.total_fine_est?.toLocaleString()}</p>
                                 <p className="text-xs text-slate-500">Est. Fines</p>
                             </div>
                         </CardContent>
@@ -88,7 +90,7 @@ export default function OverdueBooks({ overdue, summary }: { overdue: OverdueIss
                                         <TableCell className="text-center">
                                             <Badge className="bg-red-100 text-red-700 border-0 font-bold">{iss.overdue_days} days</Badge>
                                         </TableCell>
-                                        <TableCell className="text-right font-semibold text-amber-600">৳{iss.estimated_fine?.toLocaleString()}</TableCell>
+                                        <TableCell className="text-right font-semibold text-amber-600">{currencySymbol}{iss.estimated_fine?.toLocaleString()}</TableCell>
                                         <TableCell>
                                             <Link href="/school/library/issues">
                                                 <Button size="sm" variant="outline" className="text-xs h-7">Return</Button>

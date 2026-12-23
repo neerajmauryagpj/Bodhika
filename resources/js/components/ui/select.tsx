@@ -4,7 +4,43 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+type SelectOption = {
+  value: unknown
+  label: React.ReactNode
+}
+
+function getSelectItems(children: React.ReactNode): SelectOption[] {
+  const items: SelectOption[] = []
+
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return
+
+    if (child.type === SelectItem) {
+      const { value, children: label } = child.props as {
+        value?: unknown
+        children?: React.ReactNode
+      }
+
+      if (value !== undefined) items.push({ value, label })
+      return
+    }
+
+    const nestedChildren = (child.props as { children?: React.ReactNode }).children
+    items.push(...getSelectItems(nestedChildren))
+  })
+
+  return items
+}
+
+function Select<Value, Multiple extends boolean | undefined = false>(
+  { children, items, ...props }: SelectPrimitive.Root.Props<Value, Multiple>
+) {
+  return (
+    <SelectPrimitive.Root {...props} items={items ?? getSelectItems(children)}>
+      {children}
+    </SelectPrimitive.Root>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (

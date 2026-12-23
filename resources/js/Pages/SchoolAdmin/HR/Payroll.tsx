@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,6 +36,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export default function PayrollPage({ payrolls, departments, filters, stats }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const { flash } = usePage<PageProps>().props;
     const [genOpen, setGenOpen] = useState(false);
     const [genForm, setGenForm] = useState({ month_year: new Date().toISOString().slice(0, 7), department_id: '', working_days: '26' });
@@ -83,7 +85,7 @@ export default function PayrollPage({ payrolls, departments, filters, stats }: P
                 {/* Stats */}
                 <div className="grid grid-cols-3 gap-4 max-w-lg">
                     {[
-                        { label: 'Net Payable', value: `৳${stats.total_net?.toLocaleString() ?? 0}`, color: 'text-indigo-600', icon: DollarSign },
+                        { label: 'Net Payable', value: `${currencySymbol}${stats.total_net?.toLocaleString() ?? 0}`, color: 'text-indigo-600', icon: DollarSign },
                         { label: 'Paid', value: stats.paid_count, color: 'text-green-600', icon: CheckCircle2 },
                         { label: 'Pending', value: stats.draft_count, color: 'text-amber-600', icon: Clock },
                     ].map(({ label, value, color, icon: Icon }) => (
@@ -151,10 +153,10 @@ export default function PayrollPage({ payrolls, departments, filters, stats }: P
                                         <p className="text-xs text-slate-400">{p.staff?.emp_id} · {p.staff?.department?.name}</p>
                                     </TableCell>
                                     <TableCell className="text-sm text-slate-600 dark:text-slate-400">{p.month_year}</TableCell>
-                                    <TableCell className="text-right text-sm">৳{Number(p.basic_salary).toLocaleString()}</TableCell>
-                                    <TableCell className="text-right text-sm text-green-600">৳{Number(p.total_allowances).toLocaleString()}</TableCell>
-                                    <TableCell className="text-right text-sm text-red-600">৳{Number(p.total_deductions).toLocaleString()}</TableCell>
-                                    <TableCell className="text-right font-bold text-indigo-600">৳{Number(p.net_salary).toLocaleString()}</TableCell>
+                                    <TableCell className="text-right text-sm">{currencySymbol}{Number(p.basic_salary).toLocaleString()}</TableCell>
+                                    <TableCell className="text-right text-sm text-green-600">{currencySymbol}{Number(p.total_allowances).toLocaleString()}</TableCell>
+                                    <TableCell className="text-right text-sm text-red-600">{currencySymbol}{Number(p.total_deductions).toLocaleString()}</TableCell>
+                                    <TableCell className="text-right font-bold text-indigo-600">{currencySymbol}{Number(p.net_salary).toLocaleString()}</TableCell>
                                     <TableCell className="text-center text-sm text-slate-500">{p.present_days}/{p.working_days}</TableCell>
                                     <TableCell>
                                         <Badge className={`border-0 text-xs capitalize ${STATUS_STYLE[p.status] ?? ''}`}>{p.status}</Badge>

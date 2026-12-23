@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Link } from '@inertiajs/react';
 import {
     AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -44,10 +45,10 @@ const PIE_COLORS  = ['#6366f1','#22c55e','#f59e0b','#ef4444','#8b5cf6','#14b8a6'
 const AREA_COLOR  = '#6366f1';
 const BAR_COLOR   = '#22c55e';
 
-function fmt(n: number) {
-    if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-    if (n >= 1_000)     return `$${(n / 1_000).toFixed(1)}K`;
-    return `$${n.toFixed(0)}`;
+function fmt(n: number, currencySymbol: string) {
+    if (n >= 1_000_000) return `${currencySymbol}${(n / 1_000_000).toFixed(1)}M`;
+    if (n >= 1_000)     return `${currencySymbol}${(n / 1_000).toFixed(1)}K`;
+    return `${currencySymbol}${n.toFixed(0)}`;
 }
 
 function KpiCard({ icon: Icon, label, value, sub, color, href }: {
@@ -83,6 +84,7 @@ export default function SuperAdminDashboard({
     packageDistribution, topSchools, recentSchools,
     expiringSubscriptions, recentUsers,
 }: Props) {
+    const currencySymbol = useCurrencySymbol();
 
     const statusPieData = Object.entries(statusDistribution).map(([name, value]) => ({ name, value }));
 
@@ -116,9 +118,9 @@ export default function SuperAdminDashboard({
 
                 {/* KPI Row 2 — Revenue & Subscriptions */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <KpiCard icon={DollarSign}  label="Total Revenue"      value={fmt(kpi.totalRevenue)}
+                    <KpiCard icon={DollarSign}  label="Total Revenue"      value={fmt(kpi.totalRevenue, currencySymbol)}
                         sub="all subscriptions"               color="bg-green-500" />
-                    <KpiCard icon={TrendingUp}  label="Revenue This Month"  value={fmt(kpi.revenueThisMonth)}
+                    <KpiCard icon={TrendingUp}  label="Revenue This Month"  value={fmt(kpi.revenueThisMonth, currencySymbol)}
                         sub="current month"                   color="bg-emerald-500" />
                     <KpiCard icon={CreditCard}  label="Active Subscriptions" value={kpi.activeSubscriptions}
                         sub={`${kpi.trialSubscriptions} trials`} color="bg-orange-500" href="/super-admin/subscriptions" />
@@ -219,8 +221,8 @@ export default function SuperAdminDashboard({
                                 <BarChart data={revenueTrend} margin={{ top: 4, right: 8, left: -10, bottom: 0 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                                     <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                                    <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `$${v}`} />
-                                    <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v: number) => [`$${v.toFixed(2)}`, 'Revenue']} />
+                                    <YAxis tick={{ fontSize: 11 }} tickFormatter={v => `${currencySymbol}${v}`} />
+                                    <Tooltip contentStyle={{ fontSize: 12 }} formatter={(v: number) => [`${currencySymbol}${v.toFixed(2)}`, 'Revenue']} />
                                     <Bar dataKey="revenue" name="Revenue" fill={BAR_COLOR} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                                 </BarChart>
                             </ResponsiveContainer>

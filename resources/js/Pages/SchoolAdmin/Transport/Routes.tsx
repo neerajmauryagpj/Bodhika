@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router, usePage, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
+import { useCurrencySymbol } from '@/lib/currency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,6 +28,7 @@ interface Props {
 const rDefault = { name: '', vehicle_id: '', start_point: '', end_point: '', monthly_fee: '0' };
 
 export default function TransportRoutes({ routes, vehicles, filters }: Props) {
+    const currencySymbol = useCurrencySymbol();
     const { flash } = usePage<PageProps>().props;
     const [open, setOpen]     = useState(false);
     const [editing, setEditing] = useState<Route | null>(null);
@@ -114,7 +116,7 @@ export default function TransportRoutes({ routes, vehicles, filters }: Props) {
                                         {r.vehicle ? (r.vehicle.name ?? r.vehicle.registration_no) : '—'}
                                     </TableCell>
                                     <TableCell className="text-sm text-slate-500">{r.stops?.length ?? 0} stops</TableCell>
-                                    <TableCell className="text-right text-sm font-medium">৳{Number(r.monthly_fee).toLocaleString()}</TableCell>
+                                    <TableCell className="text-right text-sm font-medium">{currencySymbol}{Number(r.monthly_fee).toLocaleString()}</TableCell>
                                     <TableCell className="text-center">
                                         <Badge className="bg-indigo-100 text-indigo-700 border-0 text-xs">{r.students_count}</Badge>
                                     </TableCell>
@@ -172,7 +174,7 @@ export default function TransportRoutes({ routes, vehicles, filters }: Props) {
                             </div>
                         </div>
                         <div className="space-y-1.5">
-                            <Label>Monthly Fee (৳)</Label>
+                            <Label>Monthly Fee ({currencySymbol})</Label>
                             <Input type="number" min="0" value={form.monthly_fee} onChange={e => setForm(p => ({ ...p, monthly_fee: e.target.value }))} />
                         </div>
 
