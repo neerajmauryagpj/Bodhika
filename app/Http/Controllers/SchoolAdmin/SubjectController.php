@@ -5,15 +5,22 @@ namespace App\Http\Controllers\SchoolAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\SchoolClass;
 use App\Models\Subject;
+use App\Services\SchoolSetupDeletionGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Http\Controllers\SchoolAdmin\Concerns\AuthorizesSchoolSetup;
 
 class SubjectController extends Controller
 {
+    use AuthorizesSchoolSetup;
+
     public function index(): Response
     {
+        $this->authorizeSchoolSetup('view');
+
         $subjects = Subject::with('schoolClass')
             ->orderBy('name')
             ->get();
@@ -23,15 +30,40 @@ class SubjectController extends Controller
         return Inertia::render('SchoolAdmin/Subjects/Index', [
             'subjects' => $subjects,
             'classes'  => $classes,
+            'canManage' => request()->user()->can('school-setup.create')
+                && request()->user()->can('school-setup.edit'),
+            'canDelete' => request()->user()->can('school-setup.delete'),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $this->authorizeSchoolSetup('create');
+
         $data = $request->validate([
-            'class_id'   => 'required|exists:classes,id',
-            'name'       => 'required|string|max:150',
-            'code'       => 'nullable|string|max:20',
+            'class_id'   => [
+                'required',
+                'integer',
+                Rule::exists('classes', 'id')
+                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at'),
+            ],
+            'name'       => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('subjects', 'name')
+                    ->where('school_id', $request->user()->school_id)
+                    ->where('class_id', $request->input('class_id')),
+            ],
+            'code'       => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('subjects', 'code')
+                    ->where('school_id', $request->user()->school_id)
+                    ->where('class_id', $request->input('class_id')),
+            ],
             'type'       => 'required|in:theory,practical',
             'full_marks' => 'nullable|integer|min:1',
             'pass_marks' => 'nullable|integer|min:1',
@@ -42,24 +74,65 @@ class SubjectController extends Controller
         return back()->with('success', 'Subject created.');
     }
 
-    public function update(Request $request, Subject $subject): RedirectResponse
+    public function update(
+        Request $request,
+        Subject $subject,
+        SchoolSetupDeletionGuard $deletionGuard
+    ): RedirectResponse
     {
+        $this->authorizeSchoolSetup('edit');
+
         $data = $request->validate([
-            'class_id'   => 'required|exists:classes,id',
-            'name'       => 'required|string|max:150',
-            'code'       => 'nullable|string|max:20',
+            'class_id'   => [
+                'required',
+                'integer',
+                Rule::exists('classes', 'id')
+                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at'),
+            ],
+            'name'       => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('subjects', 'name')
+                    ->where('school_id', $request->user()->school_id)
+                    ->where('class_id', $request->input('class_id'))
+                    ->ignore($subject->id),
+            ],
+            'code'       => [
+                'nullable',
+                'string',
+                'max:20',
+                Rule::unique('subjects', 'code')
+                    ->where('school_id', $request->user()->school_id)
+                    ->where('class_id', $request->input('class_id'))
+                    ->ignore($subject->id),
+            ],
             'type'       => 'required|in:theory,practical',
             'full_marks' => 'nullable|integer|min:1',
             'pass_marks' => 'nullable|integer|min:1',
         ]);
+
+        if (
+            (int) $subject->class_id !== (int) $data['class_id']
+            && $deletionGuard->hasDependents('subjects', $subject)
+        ) {
+            return back()->with('error', 'This subject cannot be moved while other school records depend on it.');
+        }
 
         $subject->update($data);
 
         return back()->with('success', 'Subject updated.');
     }
 
-    public function destroy(Subject $subject): RedirectResponse
+    public function destroy(Subject $subject, SchoolSetupDeletionGuard $deletionGuard): RedirectResponse
     {
+        $this->authorizeSchoolSetup('delete');
+
+        if ($deletionGuard->hasDependents('subjects', $subject)) {
+            return back()->with('error', 'This subject cannot be deleted while other school records depend on it.');
+        }
+
         $subject->delete();
 
         return back()->with('success', 'Subject deleted.');

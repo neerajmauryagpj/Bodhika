@@ -13,7 +13,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { PageProps, SchoolClass, Section } from '@/Types';
 
-interface Props extends PageProps { classes: (SchoolClass & { sections: Section[] })[] }
+interface Props extends PageProps {
+    classes: (SchoolClass & { sections: Section[] })[];
+    canManage: boolean;
+    canDelete: boolean;
+}
 
 const schema = z.object({
     class_id: z.coerce.number().int().positive('Select a class'),
@@ -23,7 +27,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function SectionsIndex() {
-    const { classes } = usePage<Props>().props;
+    const { classes, canManage, canDelete } = usePage<Props>().props;
     const [open, setOpen]       = useState(false);
     const [editing, setEditing] = useState<Section | null>(null);
 
@@ -54,9 +58,11 @@ export default function SectionsIndex() {
                     <h1 className="text-xl font-bold text-slate-900 dark:text-white">Sections</h1>
                     <p className="text-sm text-slate-500 mt-0.5">Sections grouped by class</p>
                 </div>
-                <Button onClick={openCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center gap-2">
-                    <Plus className="w-4 h-4" /> Add Section
-                </Button>
+                {canManage && (
+                    <Button onClick={openCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center gap-2">
+                        <Plus className="w-4 h-4" /> Add Section
+                    </Button>
+                )}
             </div>
 
             <div className="space-y-4">
@@ -82,8 +88,8 @@ export default function SectionsIndex() {
                                         <div key={s.id} className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg px-3 py-1.5">
                                             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{s.name}</span>
                                             {s.capacity > 0 && <span className="text-xs text-slate-400">({s.capacity})</span>}
-                                            <button onClick={() => openEdit(s)} className="ml-1 text-slate-400 hover:text-indigo-600"><Pencil className="w-3 h-3" /></button>
-                                            <button onClick={() => destroy(s)} className="text-slate-400 hover:text-red-500"><Trash2 className="w-3 h-3" /></button>
+                                            {canManage && <button onClick={() => openEdit(s)} className="ml-1 text-slate-400 hover:text-indigo-600"><Pencil className="w-3 h-3" /></button>}
+                                            {canDelete && <button onClick={() => destroy(s)} className="text-slate-400 hover:text-red-500"><Trash2 className="w-3 h-3" /></button>}
                                         </div>
                                     ))}
                                 </div>

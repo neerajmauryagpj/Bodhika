@@ -44,37 +44,37 @@ class DemoUserSeeder extends Seeder
         $demoUsers = [
             [
                 'name'  => 'School Admin',
-                'email' => 'school-admin@genius-sms.test',
+                'email' => 'school-admin@bodhika.test',
                 'role'  => 'school-admin',
             ],
             [
                 'name'  => 'Principal',
-                'email' => 'principal@genius-sms.test',
+                'email' => 'principal@bodhika.test',
                 'role'  => 'principal',
             ],
             [
                 'name'  => 'Teacher Demo',
-                'email' => 'teacher@genius-sms.test',
+                'email' => 'teacher@bodhika.test',
                 'role'  => 'teacher',
             ],
             [
                 'name'  => 'Accountant Demo',
-                'email' => 'accountant@genius-sms.test',
+                'email' => 'accountant@bodhika.test',
                 'role'  => 'accountant',
             ],
             [
                 'name'  => 'Librarian Demo',
-                'email' => 'librarian@genius-sms.test',
+                'email' => 'librarian@bodhika.test',
                 'role'  => 'librarian',
             ],
             [
                 'name'  => 'Student Demo',
-                'email' => 'student@genius-sms.test',
+                'email' => 'student@bodhika.test',
                 'role'  => 'student',
             ],
             [
                 'name'  => 'Parent Demo',
-                'email' => 'parent@genius-sms.test',
+                'email' => 'parent@bodhika.test',
                 'role'  => 'parent',
             ],
         ];
@@ -93,7 +93,7 @@ class DemoUserSeeder extends Seeder
         }
 
         // Link demo student user to a Student record
-        $studentUser = User::where('email', 'student@genius-sms.test')->first();
+        $studentUser = User::where('email', 'student@bodhika.test')->first();
         if ($studentUser) {
             $class   = SchoolClass::where('school_id', $school->id)->first();
             $section = $class?->sections()->first();
@@ -137,7 +137,7 @@ class DemoUserSeeder extends Seeder
         }
 
         // Link demo parent user to a Guardian record
-        $parentUser = User::where('email', 'parent@genius-sms.test')->first();
+        $parentUser = User::where('email', 'parent@bodhika.test')->first();
         if ($parentUser) {
             $existingGuardian = Guardian::withoutGlobalScopes()
                 ->where('school_id', $school->id)
@@ -160,7 +160,7 @@ class DemoUserSeeder extends Seeder
                         'name'      => 'Parent Demo',
                         'relation'  => 'Father',
                         'phone'     => '+8801700000099',
-                        'email'     => 'parent@genius-sms.test',
+                        'email'     => 'parent@bodhika.test',
                     ]);
                 }
             }

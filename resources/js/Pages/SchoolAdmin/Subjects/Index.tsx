@@ -17,6 +17,8 @@ import type { PageProps, SchoolClass, Subject } from '@/Types';
 interface Props extends PageProps {
     subjects: Subject[];
     classes:  Pick<SchoolClass, 'id' | 'name'>[];
+    canManage: boolean;
+    canDelete: boolean;
 }
 
 const schema = z.object({
@@ -31,7 +33,7 @@ type FormData = z.infer<typeof schema>;
 
 
 export default function SubjectsIndex() {
-    const { subjects, classes } = usePage<Props>().props;
+    const { subjects, classes, canManage, canDelete } = usePage<Props>().props;
     const [open, setOpen]       = useState(false);
     const [editing, setEditing] = useState<Subject | null>(null);
 
@@ -62,9 +64,11 @@ export default function SubjectsIndex() {
                     <h1 className="text-xl font-bold text-slate-900 dark:text-white">Subjects</h1>
                     <p className="text-sm text-slate-500 mt-0.5">{subjects.length} subject{subjects.length !== 1 ? 's' : ''} configured</p>
                 </div>
-                <Button onClick={openCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center gap-2">
-                    <Plus className="w-4 h-4" /> Add Subject
-                </Button>
+                {canManage && (
+                    <Button onClick={openCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center gap-2">
+                        <Plus className="w-4 h-4" /> Add Subject
+                    </Button>
+                )}
             </div>
 
             <Card className="dark:bg-slate-900 border-slate-200 dark:border-slate-800">
@@ -101,8 +105,8 @@ export default function SubjectsIndex() {
                                     <TableCell className="text-sm text-slate-500">{s.full_marks} / {s.pass_marks}</TableCell>
                                     <TableCell>
                                         <div className="flex items-center gap-1">
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}><Pencil className="w-3.5 h-3.5" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600" onClick={() => destroy(s)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                                            {canManage && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(s)}><Pencil className="w-3.5 h-3.5" /></Button>}
+                                            {canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600" onClick={() => destroy(s)}><Trash2 className="w-3.5 h-3.5" /></Button>}
                                         </div>
                                     </TableCell>
                                 </TableRow>

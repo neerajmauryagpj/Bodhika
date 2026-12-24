@@ -13,7 +13,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { PageProps, Holiday } from '@/Types';
 
-interface Props extends PageProps { holidays: Holiday[] }
+interface Props extends PageProps {
+    holidays: Holiday[];
+    canManage: boolean;
+    canDelete: boolean;
+}
 
 const schema = z.object({
     name:        z.string().min(1, 'Name is required'),
@@ -23,7 +27,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function HolidaysIndex() {
-    const { holidays } = usePage<Props>().props;
+    const { holidays, canManage, canDelete } = usePage<Props>().props;
     const [open, setOpen]       = useState(false);
     const [editing, setEditing] = useState<Holiday | null>(null);
 
@@ -50,9 +54,11 @@ export default function HolidaysIndex() {
                     <h1 className="text-xl font-bold text-slate-900 dark:text-white">Holidays</h1>
                     <p className="text-sm text-slate-500 mt-0.5">{holidays.length} holiday{holidays.length !== 1 ? 's' : ''} defined</p>
                 </div>
-                <Button onClick={openCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center gap-2">
-                    <Plus className="w-4 h-4" /> Add Holiday
-                </Button>
+                {canManage && (
+                    <Button onClick={openCreate} className="bg-indigo-600 hover:bg-indigo-700 text-white inline-flex items-center gap-2">
+                        <Plus className="w-4 h-4" /> Add Holiday
+                    </Button>
+                )}
             </div>
 
             <Card className="dark:bg-slate-900 border-slate-200 dark:border-slate-800">
@@ -83,8 +89,8 @@ export default function HolidaysIndex() {
                                     <TableCell className="text-sm text-slate-500">{h.description ?? '—'}</TableCell>
                                     <TableCell>
                                         <div className="flex items-center gap-1">
-                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(h)}><Pencil className="w-3.5 h-3.5" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600" onClick={() => { if (confirm(`Delete "${h.name}"?`)) router.delete(`/school/holidays/${h.id}`); }}><Trash2 className="w-3.5 h-3.5" /></Button>
+                                            {canManage && <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(h)}><Pencil className="w-3.5 h-3.5" /></Button>}
+                                            {canDelete && <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-600" onClick={() => { if (confirm(`Delete "${h.name}"?`)) router.delete(`/school/holidays/${h.id}`); }}><Trash2 className="w-3.5 h-3.5" /></Button>}
                                         </div>
                                     </TableCell>
                                 </TableRow>

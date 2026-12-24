@@ -15,6 +15,9 @@ class RolePermissionSeeder extends Seeder
         // Academic Years
         'academic-years.view', 'academic-years.create', 'academic-years.edit', 'academic-years.delete',
 
+        // School Setup
+        'school-setup.view', 'school-setup.create', 'school-setup.edit', 'school-setup.delete',
+
         // Users
         'users.view', 'users.create', 'users.edit', 'users.delete', 'users.impersonate',
 
@@ -81,6 +84,7 @@ class RolePermissionSeeder extends Seeder
 
         'school-admin' => [
             'academic-years.*', 'users.view', 'users.create', 'users.edit',
+            'school-setup.*',
             'students.*', 'staff.*',
             'attendance.*', 'timetable.*',
             'exams.*', 'marks.*', 'results.*', 'reportcard.*',
@@ -94,6 +98,7 @@ class RolePermissionSeeder extends Seeder
 
         'principal' => [
             'academic-years.view', 'users.view',
+            'school-setup.view',
             'students.view', 'students.export', 'students.idcard',
             'staff.view',
             'attendance.view', 'attendance.report', 'attendance.export',
