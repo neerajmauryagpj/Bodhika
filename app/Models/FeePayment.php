@@ -4,8 +4,9 @@ namespace App\Models;
 
 use App\Traits\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class FeePayment extends Model
 {
@@ -18,10 +19,10 @@ class FeePayment extends Model
     ];
 
     protected $casts = [
-        'amount_due'   => 'decimal:2',
-        'amount_paid'  => 'decimal:2',
-        'discount'     => 'decimal:2',
-        'fine'         => 'decimal:2',
+        'amount_due' => 'decimal:2',
+        'amount_paid' => 'decimal:2',
+        'discount' => 'decimal:2',
+        'fine' => 'decimal:2',
         'payment_date' => 'date',
     ];
 
@@ -29,10 +30,7 @@ class FeePayment extends Model
     {
         static::creating(function (FeePayment $payment) {
             if (empty($payment->receipt_no)) {
-                $payment->receipt_no = 'RCP-' . date('Y') . '-' . str_pad(
-                    (FeePayment::withoutGlobalScopes()->where('school_id', $payment->school_id)->count() + 1),
-                    5, '0', STR_PAD_LEFT
-                );
+                $payment->receipt_no = 'RCP-'.date('Y').'-'.Str::upper(Str::random(21));
             }
         });
     }

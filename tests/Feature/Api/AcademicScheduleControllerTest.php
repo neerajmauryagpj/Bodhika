@@ -257,7 +257,7 @@ class AcademicScheduleControllerTest extends TestCase
             'class_id' => $class->id,
             'section_id' => $assignedSection->id,
             'records' => [
-                ['student_id' => $assignedStudent->id, 'status' => 'absent', 'remarks' => 'Sick'],
+                ['student_id' => $assignedStudent->id, 'status' => 'leave', 'remarks' => 'Approved leave'],
             ],
         ])
             ->assertOk()
@@ -266,8 +266,8 @@ class AcademicScheduleControllerTest extends TestCase
             'school_id' => $school->id,
             'attendable_type' => Student::class,
             'attendable_id' => $assignedStudent->id,
-            'status' => 'absent',
-            'remarks' => 'Sick',
+            'status' => 'leave',
+            'remarks' => 'Approved leave',
         ]);
 
         $this->postJson('/api/v1/school/attendance', [

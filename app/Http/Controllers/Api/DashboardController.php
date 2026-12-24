@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdmissionInquiry;
 use App\Models\Announcement;
 use App\Models\Attendance;
 use App\Models\FeePayment;
 use App\Models\Guardian;
 use App\Models\Homework;
+use App\Models\HomeworkSubmission;
+use App\Models\SchoolClass;
 use App\Models\Staff;
 use App\Models\Student;
-use App\Models\SchoolClass;
 use App\Models\Timetable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -104,7 +106,7 @@ class DashboardController extends Controller
             'role' => 'parent',
             'metrics' => [
                 ['label' => 'Linked children', 'value' => $children->count()],
-                ['label' => 'Attendance', 'value' => $attendancePercent === null ? '—' : $attendancePercent . '%'],
+                ['label' => 'Attendance', 'value' => $attendancePercent === null ? '—' : $attendancePercent.'%'],
                 ['label' => 'Fees due', 'value' => number_format($feeBalance, 2, '.', '')],
                 ['label' => 'New notices', 'value' => $noticeCount],
             ],
@@ -186,7 +188,7 @@ class DashboardController extends Controller
         return [
             'role' => 'student',
             'metrics' => [
-                ['label' => 'Attendance', 'value' => $attendancePercent === null ? '—' : $attendancePercent . '%'],
+                ['label' => 'Attendance', 'value' => $attendancePercent === null ? '—' : $attendancePercent.'%'],
                 ['label' => 'Homework due', 'value' => $homeworkDue],
                 ['label' => 'Latest results', 'value' => '—'],
                 ['label' => 'New notices', 'value' => $noticeCount],
@@ -252,7 +254,7 @@ class DashboardController extends Controller
             ->where('teacher_id', $staff->id)
             ->with(['schoolClass:id,name', 'section:id,name'])
             ->get()
-            ->unique(fn (Timetable $period) => $period->class_id . ':' . ($period->section_id ?? 0))
+            ->unique(fn (Timetable $period) => $period->class_id.':'.($period->section_id ?? 0))
             ->map(fn (Timetable $period) => [
                 'class_id' => $period->class_id,
                 'class' => $period->schoolClass?->name,
@@ -264,7 +266,7 @@ class DashboardController extends Controller
             'metrics' => [
                 ['label' => 'My classes', 'value' => $classes->count()],
                 ['label' => 'Students', 'value' => $studentCount],
-                ['label' => 'Attendance', 'value' => $attendancePercent === null ? '—' : $attendancePercent . '%'],
+                ['label' => 'Attendance', 'value' => $attendancePercent === null ? '—' : $attendancePercent.'%'],
                 ['label' => 'Homework', 'value' => $pendingHomework],
             ],
             'assigned' => true,
@@ -275,25 +277,181 @@ class DashboardController extends Controller
     private function adminDashboard(int $schoolId): array
     {
         $totalStudents = Student::where('school_id', $schoolId)->count();
-        $totalTeachers = Staff::where('school_id', $schoolId)
-            ->whereHas('user.roles', fn ($query) => $query
-                ->where('name', 'teacher')
-                ->where('guard_name', 'web'))
+        $activeStaff = Staff::where('school_id', $schoolId)
+            ->where('status', 'active')
             ->count();
-        $totalClasses = SchoolClass::where('school_id', $schoolId)->count();
 
         $pendingFees = (float) FeePayment::where('school_id', $schoolId)
             ->whereIn('status', ['pending', 'partial', 'overdue'])
             ->get(['amount_due', 'amount_paid'])
             ->sum(fn ($fee) => (float) $fee->amount_due - (float) $fee->amount_paid);
 
+        $today = now()->startOfDay();
+        $weekStart = $today->copy()->subDays(6);
+        $studentAttendanceRows = Attendance::where('school_id', $schoolId)
+            ->where('attendable_type', Student::class)
+            ->whereDate('date', '>=', $weekStart->toDateString())
+            ->whereDate('date', '<=', $today->toDateString())
+            ->get(['date', 'status']);
+        $studentAttendanceByDate = $studentAttendanceRows->groupBy(
+            fn (Attendance $attendance) => $attendance->date->toDateString()
+        );
+        $todayAttendance = $studentAttendanceByDate->get($today->toDateString(), collect());
+        $todayAttendancePercent = $todayAttendance->isEmpty()
+            ? '—'
+            : number_format($todayAttendance->where('status', 'present')->count() / $todayAttendance->count() * 100, 1).'%';
+        $todayAttendanceOverview = [
+            'present' => $todayAttendance->where('status', 'present')->count(),
+            'absent' => $todayAttendance->where('status', 'absent')->count(),
+            'late' => $todayAttendance->where('status', 'late')->count(),
+            'leave' => $todayAttendance->where('status', 'leave')->count(),
+        ];
+
+        $firstMonth = now()->startOfMonth()->subMonths(5);
+        $lastMonth = now()->endOfMonth();
+        $firstMonthKey = $firstMonth->format('Y-m');
+        $lastMonthKey = $lastMonth->format('Y-m');
+        $feePayments = FeePayment::where('school_id', $schoolId)
+            ->where(function ($query) use ($firstMonth, $lastMonth, $firstMonthKey, $lastMonthKey) {
+                $query->where(function ($paymentQuery) use ($firstMonth, $lastMonth) {
+                    $paymentQuery
+                        ->whereDate('payment_date', '>=', $firstMonth->toDateString())
+                        ->whereDate('payment_date', '<=', $lastMonth->toDateString());
+                })->orWhereBetween('month_year', [$firstMonthKey, $lastMonthKey]);
+            })
+            ->get(['payment_date', 'month_year', 'amount_due', 'amount_paid', 'discount', 'fine']);
+        $feesByMonth = $feePayments->groupBy(function (FeePayment $payment) use ($firstMonthKey, $lastMonthKey) {
+            $feeMonth = (string) $payment->month_year;
+            if (preg_match('/^\d{4}-\d{2}$/', $feeMonth) && $feeMonth >= $firstMonthKey && $feeMonth <= $lastMonthKey) {
+                return $feeMonth;
+            }
+
+            return $payment->payment_date?->format('Y-m');
+        });
+        $feeComparison = collect(range(0, 5))->map(function (int $offset) use ($firstMonth, $feesByMonth) {
+            $month = $firstMonth->copy()->addMonths($offset);
+            $monthFees = $feesByMonth->get($month->format('Y-m'), collect());
+
+            return [
+                'label' => $month->format('M'),
+                'collection' => round((float) $monthFees->sum(fn (FeePayment $payment) => (float) $payment->amount_paid), 2),
+                'outstanding' => round((float) $monthFees->sum(
+                    fn (FeePayment $payment) => max(
+                        0,
+                        (float) $payment->amount_due + (float) $payment->fine
+                            - (float) $payment->discount - (float) $payment->amount_paid,
+                    )
+                ), 2),
+            ];
+        })->values();
+        $currentMonthFees = (float) $feesByMonth->get(now()->format('Y-m'), collect())
+            ->sum(fn (FeePayment $payment) => (float) $payment->amount_paid);
+
+        $classes = SchoolClass::where('school_id', $schoolId)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $studentsByClass = Student::where('school_id', $schoolId)
+            ->where('status', 'active')
+            ->select('class_id')
+            ->selectRaw('COUNT(*) AS student_count')
+            ->groupBy('class_id')
+            ->pluck('student_count', 'class_id');
+        $classDistribution = $classes->map(fn (SchoolClass $class) => [
+            'label' => $class->name,
+            'count' => (int) $studentsByClass->get($class->id, 0),
+        ])->values();
+
+        $staffAttendanceRows = Attendance::where('school_id', $schoolId)
+            ->where('attendable_type', Staff::class)
+            ->whereDate('date', '>=', $weekStart->toDateString())
+            ->whereDate('date', '<=', $today->toDateString())
+            ->get(['date', 'status']);
+        $staffAttendanceByDate = $staffAttendanceRows->groupBy(
+            fn (Attendance $attendance) => $attendance->date->toDateString()
+        );
+        $staffAttendanceTrend = collect(range(6, 0))->map(function (int $daysAgo) use ($today, $staffAttendanceByDate) {
+            $date = $today->copy()->subDays($daysAgo);
+            $records = $staffAttendanceByDate->get($date->toDateString(), collect());
+
+            return [
+                'label' => $date->format('D'),
+                'present' => $records->where('status', 'present')->count(),
+                'absent' => $records->where('status', 'absent')->count(),
+                'late' => $records->where('status', 'late')->count(),
+            ];
+        })->values();
+
+        $admissions = AdmissionInquiry::where('school_id', $schoolId)
+            ->whereDate('created_at', '>=', $firstMonth->toDateString())
+            ->whereDate('created_at', '<=', $lastMonth->toDateString())
+            ->get(['created_at', 'status', 'converted_student_id']);
+        $admissionsByMonth = $admissions->groupBy(
+            fn (AdmissionInquiry $inquiry) => $inquiry->created_at->format('Y-m')
+        );
+        $admissionAnalytics = collect(range(0, 5))->map(function (int $offset) use ($firstMonth, $admissionsByMonth) {
+            $month = $firstMonth->copy()->addMonths($offset);
+            $monthInquiries = $admissionsByMonth->get($month->format('Y-m'), collect());
+
+            return [
+                'label' => $month->format('M'),
+                'inquiries' => $monthInquiries->count(),
+                'admitted' => $monthInquiries->filter(
+                    fn (AdmissionInquiry $inquiry) => $inquiry->status === 'admitted' || $inquiry->converted_student_id !== null
+                )->count(),
+            ];
+        })->values();
+
+        $homeworkAssignments = Homework::where('school_id', $schoolId)
+            ->where('is_active', true)
+            ->get(['id', 'class_id', 'due_date']);
+        $submissionsByHomework = HomeworkSubmission::where('school_id', $schoolId)
+            ->whereIn('homework_id', $homeworkAssignments->pluck('id'))
+            ->select('homework_id')
+            ->selectRaw('COUNT(*) AS submission_count')
+            ->groupBy('homework_id')
+            ->pluck('submission_count', 'homework_id');
+        $homeworkCompletion = [
+            'assigned' => 0,
+            'submitted' => 0,
+            'pending' => 0,
+            'overdue' => 0,
+        ];
+        foreach ($homeworkAssignments as $assignment) {
+            $studentCount = (int) $studentsByClass->get($assignment->class_id, 0);
+            $submittedCount = min($studentCount, (int) $submissionsByHomework->get($assignment->id, 0));
+            $unsubmittedCount = max(0, $studentCount - $submittedCount);
+
+            $homeworkCompletion['assigned'] += $studentCount;
+            $homeworkCompletion['submitted'] += $submittedCount;
+            if ($assignment->due_date->lt($today)) {
+                $homeworkCompletion['overdue'] += $unsubmittedCount;
+            } else {
+                $homeworkCompletion['pending'] += $unsubmittedCount;
+            }
+        }
+
+        $pendingHomework = Homework::where('school_id', $schoolId)
+            ->where('is_active', true)
+            ->whereDate('due_date', '>=', $today->toDateString())
+            ->count();
+
         return [
             'role' => 'school-admin',
             'metrics' => [
-                ['label' => 'Students', 'value' => $totalStudents],
-                ['label' => 'Teachers', 'value' => $totalTeachers],
-                ['label' => 'Classes', 'value' => $totalClasses],
-                ['label' => 'Fees Dues', 'value' => number_format($pendingFees, 2, '.', '')],
+                ['label' => 'Total Students', 'value' => $totalStudents],
+                ['label' => 'Active Staff', 'value' => $activeStaff],
+                ['label' => 'Today Attendance', 'value' => $todayAttendancePercent],
+                ['label' => 'This Month Fees', 'value' => number_format($currentMonthFees, 2, '.', '')],
+                ['label' => 'Outstanding Fees', 'value' => number_format($pendingFees, 2, '.', '')],
+                ['label' => 'Homework Pending', 'value' => $pendingHomework],
+            ],
+            'charts' => [
+                'student_attendance' => $todayAttendanceOverview,
+                'fee_comparison' => $feeComparison,
+                'class_distribution' => $classDistribution,
+                'staff_attendance' => $staffAttendanceTrend,
+                'admission_analytics' => $admissionAnalytics,
+                'homework_completion' => $homeworkCompletion,
             ],
         ];
     }

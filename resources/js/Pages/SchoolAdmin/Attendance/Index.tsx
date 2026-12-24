@@ -11,11 +11,11 @@ import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
-import { ClipboardList, CheckCircle2, XCircle, Clock, MinusCircle } from 'lucide-react';
+import { ClipboardList, CheckCircle2, XCircle, Clock, MinusCircle, CalendarOff } from 'lucide-react';
 import type { SchoolClass, Section, Student, PageProps } from '@/Types';
 import { useAttendanceStore } from '@/Stores/useAttendanceStore';
 
-type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day';
+type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day' | 'leave';
 
 interface ExistingRecord { status: AttendanceStatus; remarks: string | null; }
 
@@ -32,6 +32,7 @@ const STATUS_OPTIONS: { value: AttendanceStatus; label: string; color: string; i
     { value: 'absent',   label: 'Absent',   color: 'bg-red-100 text-red-700 border-red-300',       icon: XCircle      },
     { value: 'late',     label: 'Late',     color: 'bg-amber-100 text-amber-700 border-amber-300', icon: Clock        },
     { value: 'half_day', label: 'Half Day', color: 'bg-blue-100 text-blue-700 border-blue-300',    icon: MinusCircle  },
+    { value: 'leave',    label: 'Leave',    color: 'bg-purple-100 text-purple-700 border-purple-300', icon: CalendarOff },
 ];
 
 export default function AttendanceIndex({ classes, sections, students, existing, filters }: Props) {
@@ -64,6 +65,7 @@ export default function AttendanceIndex({ classes, sections, students, existing,
     const absentCount   = Object.values(records).filter(r => r.status === 'absent').length;
     const lateCount     = Object.values(records).filter(r => r.status === 'late').length;
     const halfDayCount  = Object.values(records).filter(r => r.status === 'half_day').length;
+    const leaveCount    = Object.values(records).filter(r => r.status === 'leave').length;
 
     function handleSubmit() {
         if (students.length === 0) return;
@@ -150,6 +152,7 @@ export default function AttendanceIndex({ classes, sections, students, existing,
                                 { label: 'Absent',   count: absentCount,   color: 'text-red-600'   },
                                 { label: 'Late',     count: lateCount,     color: 'text-amber-600' },
                                 { label: 'Half Day', count: halfDayCount,  color: 'text-blue-600'  },
+                                { label: 'Leave',    count: leaveCount,    color: 'text-purple-600' },
                             ].map(({ label, count, color }) => (
                                 <div key={label} className="text-center">
                                     <p className={`text-xl font-bold ${color}`}>{count}</p>

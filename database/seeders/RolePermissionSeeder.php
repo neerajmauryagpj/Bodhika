@@ -117,6 +117,7 @@ class RolePermissionSeeder extends Seeder
             'timetable.view',
             'exams.view', 'marks.view', 'marks.entry',
             'results.view', 'reportcard.generate',
+            'leave.view', 'leave.apply',
             'homework.view', 'homework.create', 'homework.grade',
             'lessons.view', 'lessons.create', 'syllabus.view',
             'announcements.view', 'messages.view', 'messages.send',
@@ -157,8 +158,8 @@ class RolePermissionSeeder extends Seeder
         ],
 
         // student and parent access controlled via policies, not permissions
-        'student'  => [],
-        'parent'   => [],
+        'student' => [],
+        'parent' => [],
     ];
 
     public function run(): void
@@ -174,6 +175,7 @@ class RolePermissionSeeder extends Seeder
 
             if ($perms === '*') {
                 $role->syncPermissions(Permission::all());
+
                 continue;
             }
 
@@ -181,7 +183,7 @@ class RolePermissionSeeder extends Seeder
             foreach ($perms as $perm) {
                 if (str_ends_with($perm, '.*')) {
                     $prefix = rtrim($perm, '.*');
-                    $matched = Permission::where('name', 'like', $prefix . '.%')->pluck('name')->toArray();
+                    $matched = Permission::where('name', 'like', $prefix.'.%')->pluck('name')->toArray();
                     $resolved = array_merge($resolved, $matched);
                 } else {
                     $resolved[] = $perm;

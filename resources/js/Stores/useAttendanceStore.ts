@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day';
+type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day' | 'leave';
 
 interface AttendanceRecord {
     status: AttendanceStatus;

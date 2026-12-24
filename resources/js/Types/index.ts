@@ -191,7 +191,7 @@ export interface Attendance {
     date: string;
     attendable_type: string;
     attendable_id: number;
-    status: 'present' | 'absent' | 'late' | 'half_day';
+    status: 'present' | 'absent' | 'late' | 'half_day' | 'leave';
     remarks: string | null;
 }
 

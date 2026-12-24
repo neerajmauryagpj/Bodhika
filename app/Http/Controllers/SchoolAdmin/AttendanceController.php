@@ -69,7 +69,7 @@ class AttendanceController extends Controller
             'class_id'          => 'required|exists:classes,id',
             'records'           => 'required|array|min:1',
             'records.*.student_id' => 'required|exists:students,id',
-            'records.*.status'     => 'required|in:present,absent,late,half_day',
+            'records.*.status'     => 'required|in:present,absent,late,half_day,leave',
             'records.*.remarks'    => 'nullable|string|max:200',
         ]);
 

@@ -300,7 +300,7 @@ class AttendanceApiController extends Controller
             'records' => ['required', 'array', 'min:1'],
             'records.*' => ['required', 'array:student_id,status,remarks'],
             'records.*.student_id' => ['required', 'integer', 'distinct', $studentRule],
-            'records.*.status' => ['required', Rule::in(['present', 'absent', 'late', 'half_day'])],
+            'records.*.status' => ['required', Rule::in(['present', 'absent', 'late', 'half_day', 'leave'])],
             'records.*.remarks' => ['nullable', 'string', 'max:200'],
         ]);
 
@@ -573,6 +573,7 @@ class AttendanceApiController extends Controller
                     'absent' => $monthRecords->where('status', 'absent')->count(),
                     'late' => $monthRecords->where('status', 'late')->count(),
                     'half_day' => $monthRecords->where('status', 'half_day')->count(),
+                    'leave' => $monthRecords->where('status', 'leave')->count(),
                     'percentage' => $total ? (int) round($present / $total * 100) : 0,
                     'calendar' => array_values($calendarByDate),
                 ];

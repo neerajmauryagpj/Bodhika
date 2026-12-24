@@ -7,7 +7,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import type { Student, PageProps } from '@/Types';
 
-type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day';
+type AttendanceStatus = 'present' | 'absent' | 'late' | 'half_day' | 'leave';
 
 interface AttendanceRecord {
     date: string;
@@ -26,6 +26,7 @@ const STATUS_STYLE: Record<AttendanceStatus, { bg: string; label: string }> = {
     absent:   { bg: 'bg-red-500',    label: 'A'  },
     late:     { bg: 'bg-amber-400',  label: 'L'  },
     half_day: { bg: 'bg-blue-400',   label: 'H'  },
+    leave:    { bg: 'bg-purple-400', label: 'V'  },
 };
 
 function getDaysInMonth(year: number, month: number) {
@@ -54,7 +55,7 @@ export default function StudentCalendar({ student, records, month }: Props) {
     const today = new Date().toISOString().slice(0, 10);
 
     // Summary
-    const summary = { present: 0, absent: 0, late: 0, half_day: 0 };
+    const summary = { present: 0, absent: 0, late: 0, half_day: 0, leave: 0 };
     Object.values(records).forEach(r => { summary[r.status]++; });
 
     return (
@@ -89,6 +90,7 @@ export default function StudentCalendar({ student, records, month }: Props) {
                         { key: 'absent',   label: 'Absent',   color: 'bg-red-100 text-red-700'     },
                         { key: 'late',     label: 'Late',     color: 'bg-amber-100 text-amber-700' },
                         { key: 'half_day', label: 'Half Day', color: 'bg-blue-100 text-blue-700'   },
+                        { key: 'leave',    label: 'Leave',    color: 'bg-purple-100 text-purple-700' },
                     ].map(({ key, label, color }) => (
                         <div key={key} className={`px-3 py-1.5 rounded-lg ${color} text-sm font-medium`}>
                             {label}: <span className="font-bold">{summary[key as AttendanceStatus]}</span>
