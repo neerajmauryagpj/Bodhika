@@ -21,16 +21,17 @@ class SectionController extends Controller
     {
         $this->authorizeSchoolSetup('view');
 
-        $classes = SchoolClass::with(['sections' => fn ($q) => $q->orderBy('name')])
+        $classes = SchoolClass::where('school_id', $this->getSchoolId())
+            ->with(['sections' => fn ($q) => $q->orderBy('name')])
             ->orderBy('numeric_name')
             ->orderBy('name')
             ->get();
 
         return Inertia::render('SchoolAdmin/Sections/Index', [
             'classes' => $classes,
-            'canManage' => request()->user()->can('school-setup.create')
-                && request()->user()->can('school-setup.edit'),
-            'canDelete' => request()->user()->can('school-setup.delete'),
+            'canManage' => $this->canManageSchoolSetup('create')
+                && $this->canManageSchoolSetup('edit'),
+            'canDelete' => $this->canManageSchoolSetup('delete'),
         ]);
     }
 
@@ -43,7 +44,7 @@ class SectionController extends Controller
                 'required',
                 'integer',
                 Rule::exists('classes', 'id')
-                    ->where('school_id', $request->user()->school_id)
+                    ->where('school_id', $this->getSchoolId())
                     ->whereNull('deleted_at'),
             ],
             'name'     => [
@@ -51,13 +52,14 @@ class SectionController extends Controller
                 'string',
                 'max:100',
                 Rule::unique('sections', 'name')
-                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at')
+                    ->where('school_id', $this->getSchoolId())
                     ->where('class_id', $request->input('class_id')),
             ],
             'capacity' => 'nullable|integer|min:0',
         ]);
 
-        Section::create($data);
+        Section::create(array_merge($data, ['school_id' => $this->getSchoolId()]));
 
         return back()->with('success', 'Section created.');
     }
@@ -69,13 +71,14 @@ class SectionController extends Controller
     ): RedirectResponse
     {
         $this->authorizeSchoolSetup('edit');
+        abort_unless((int) $section->school_id === $this->getSchoolId(), 404);
 
         $data = $request->validate([
             'class_id' => [
                 'required',
                 'integer',
                 Rule::exists('classes', 'id')
-                    ->where('school_id', $request->user()->school_id)
+                    ->where('school_id', $this->getSchoolId())
                     ->whereNull('deleted_at'),
             ],
             'name'     => [
@@ -83,7 +86,8 @@ class SectionController extends Controller
                 'string',
                 'max:100',
                 Rule::unique('sections', 'name')
-                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at')
+                    ->where('school_id', $this->getSchoolId())
                     ->where('class_id', $request->input('class_id'))
                     ->ignore($section->id),
             ],
@@ -105,6 +109,7 @@ class SectionController extends Controller
     public function destroy(Section $section, SchoolSetupDeletionGuard $deletionGuard): RedirectResponse
     {
         $this->authorizeSchoolSetup('delete');
+        abort_unless((int) $section->school_id === $this->getSchoolId(), 404);
 
         if ($deletionGuard->hasDependents('sections', $section)) {
             return back()->with('error', 'This section cannot be deleted while other school records depend on it.');

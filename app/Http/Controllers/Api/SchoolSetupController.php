@@ -29,7 +29,9 @@ use Illuminate\Validation\Rule;
 
 class SchoolSetupController extends Controller
 {
-    use AuthorizesSchoolSetup;
+    use AuthorizesSchoolSetup {
+        authorizeSchoolSetup as protected authorizeSchoolSetupWithPermissions;
+    }
 
     private const MODELS = [
         'classes' => SchoolClass::class,
@@ -41,7 +43,7 @@ class SchoolSetupController extends Controller
 
     public function index(Request $request, string $resource): JsonResponse
     {
-        $this->authorizeSchoolSetup('view');
+        $this->authorizeApiSchoolSetup('view');
         $schoolId = $this->schoolId($request);
         $filters = $request->validate($this->filterRules($resource, $schoolId));
         $query = $this->query($resource, $schoolId);
@@ -104,7 +106,7 @@ class SchoolSetupController extends Controller
 
     public function show(Request $request, string $resource, int $id): JsonResponse
     {
-        $this->authorizeSchoolSetup('view');
+        $this->authorizeApiSchoolSetup('view');
         $schoolId = $this->schoolId($request);
         $query = $this->query($resource, $schoolId);
         $this->applyRelations($query, $resource, $schoolId);
@@ -118,7 +120,7 @@ class SchoolSetupController extends Controller
 
     public function store(Request $request, string $resource): JsonResponse
     {
-        $this->authorizeSchoolSetup('create');
+        $this->authorizeApiSchoolSetup('create');
         $schoolId = $this->schoolId($request);
         $data = $request->validate($this->inputRules($request, $resource, $schoolId));
         $model = self::MODELS[$resource];
@@ -141,7 +143,7 @@ class SchoolSetupController extends Controller
         SchoolSetupDeletionGuard $deletionGuard
     ): JsonResponse
     {
-        $this->authorizeSchoolSetup('edit');
+        $this->authorizeApiSchoolSetup('edit');
         $schoolId = $this->schoolId($request);
         $record = $this->query($resource, $schoolId)->findOrFail($id);
         $data = $request->validate($this->inputRules($request, $resource, $schoolId, $id));
@@ -174,7 +176,7 @@ class SchoolSetupController extends Controller
         int $id,
         SchoolSetupDeletionGuard $deletionGuard
     ): JsonResponse {
-        $this->authorizeSchoolSetup('delete');
+        $this->authorizeApiSchoolSetup('delete');
         $record = $this->query($resource, $this->schoolId($request))->findOrFail($id);
 
         if ($deletionGuard->hasDependents($resource, $record)) {
@@ -204,6 +206,13 @@ class SchoolSetupController extends Controller
         abort_unless($schoolId, 403, 'A school context is required for this account.');
 
         return (int) $schoolId;
+    }
+
+    private function authorizeApiSchoolSetup(string $action): void
+    {
+        abort_unless(! request()->user()?->hasRole('super-admin'), 403);
+
+        $this->authorizeSchoolSetupWithPermissions($action);
     }
 
     private function filterRules(string $resource, int $schoolId): array
@@ -239,7 +248,10 @@ class SchoolSetupController extends Controller
                     'required',
                     'string',
                     'max:100',
-                    Rule::unique('classes', 'name')->where('school_id', $schoolId)->ignore($id),
+                    Rule::unique('classes', 'name')
+                        ->whereNull('deleted_at')
+                        ->where('school_id', $schoolId)
+                        ->ignore($id),
                 ],
                 'numeric_name' => ['nullable', 'integer', 'min:1'],
                 'capacity' => ['nullable', 'integer', 'min:0'],
@@ -257,6 +269,7 @@ class SchoolSetupController extends Controller
                     'string',
                     'max:100',
                     Rule::unique('sections', 'name')
+                        ->whereNull('deleted_at')
                         ->where('school_id', $schoolId)
                         ->where('class_id', $request->input('class_id'))
                         ->ignore($id),
@@ -276,6 +289,7 @@ class SchoolSetupController extends Controller
                     'string',
                     'max:150',
                     Rule::unique('subjects', 'name')
+                        ->whereNull('deleted_at')
                         ->where('school_id', $schoolId)
                         ->where('class_id', $request->input('class_id'))
                         ->ignore($id),
@@ -285,6 +299,7 @@ class SchoolSetupController extends Controller
                     'string',
                     'max:20',
                     Rule::unique('subjects', 'code')
+                        ->whereNull('deleted_at')
                         ->where('school_id', $schoolId)
                         ->where('class_id', $request->input('class_id'))
                         ->ignore($id),
@@ -298,7 +313,10 @@ class SchoolSetupController extends Controller
                     'required',
                     'string',
                     'max:100',
-                    Rule::unique('shifts', 'name')->where('school_id', $schoolId)->ignore($id),
+                    Rule::unique('shifts', 'name')
+                        ->whereNull('deleted_at')
+                        ->where('school_id', $schoolId)
+                        ->ignore($id),
                 ],
                 'start_time' => ['required', 'date_format:H:i'],
                 'end_time' => ['required', 'date_format:H:i', 'after_or_equal:start_time'],

@@ -5,18 +5,21 @@ namespace App\Http\Controllers;
 abstract class Controller
 {
     /**
-     * Return the school_id for the current session.
-     * For school-scoped users it comes from their profile.
-     * For super-admin (school_id = null) fall back to the first school.
+     * Return the active school for the current user.
+     * Super-admins must explicitly select a school before managing its data.
      */
     protected function getSchoolId(): int
     {
-        $sid = auth()->user()?->school_id;
+        $user = auth()->user();
 
-        if (! $sid) {
-            $sid = \App\Models\School::orderBy('id')->value('id');
+        if (! $user) {
+            return 0;
         }
 
-        return (int) $sid;
+        $schoolId = $user->hasRole('super-admin')
+            ? session('active_school_id')
+            : $user->school_id;
+
+        return (int) $schoolId;
     }
 }

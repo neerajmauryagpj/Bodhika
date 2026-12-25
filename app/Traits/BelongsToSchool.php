@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Apply to every school-scoped model.
  * Automatically:
- *   - Adds a global WHERE school_id = ? scope (bypassed for super-admin)
- *   - Sets school_id on create from the authenticated user
+ *   - Adds a global WHERE school_id = ? scope
+ *   - Sets school_id on create from the user's school or active super-admin context
  *   - Provides a ->school() relation
  */
 trait BelongsToSchool
@@ -21,7 +21,10 @@ trait BelongsToSchool
 
         static::creating(function ($model) {
             if (empty($model->school_id) && auth()->check()) {
-                $model->school_id = auth()->user()->school_id;
+                $user = auth()->user();
+                $model->school_id = $user->hasRole('super-admin')
+                    ? session('active_school_id')
+                    : $user->school_id;
             }
         });
     }

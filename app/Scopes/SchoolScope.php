@@ -10,13 +10,19 @@ class SchoolScope implements Scope
 {
     public function apply(Builder $builder, Model $model): void
     {
-        // Super-admin sees all schools — skip the scope
-        if (auth()->check() && auth()->user()->hasRole('super-admin')) {
+        if (! auth()->check()) {
             return;
         }
 
-        if (auth()->check() && auth()->user()->school_id) {
-            $builder->where($model->getTable() . '.school_id', auth()->user()->school_id);
+        $user = auth()->user();
+        $schoolId = $user->hasRole('super-admin')
+            ? session('active_school_id')
+            : $user->school_id;
+
+        if ($schoolId) {
+            $builder->where($model->getTable() . '.school_id', $schoolId);
+        } else {
+            $builder->whereRaw('1 = 0');
         }
     }
 }

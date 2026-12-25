@@ -19,6 +19,8 @@ class HostelRoom extends Model
         'capacity', 'occupied', 'ac', 'monthly_fee', 'status',
     ];
 
+    protected $hidden = ['active_room_no'];
+
     protected $casts = [
         'ac'          => 'boolean',
         'monthly_fee' => 'decimal:2',

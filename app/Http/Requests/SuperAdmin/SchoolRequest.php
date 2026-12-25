@@ -18,7 +18,12 @@ class SchoolRequest extends FormRequest
 
         return [
             'name'     => ['required', 'string', 'max:255'],
-            'slug'     => ['nullable', 'string', 'max:100', Rule::unique('schools', 'slug')->ignore($schoolId)],
+            'slug'     => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('schools', 'slug')->whereNull('deleted_at')->ignore($schoolId),
+            ],
             'email'    => ['nullable', 'email', 'max:255'],
             'phone'    => ['nullable', 'string', 'max:30'],
             'address'  => ['nullable', 'string', 'max:500'],

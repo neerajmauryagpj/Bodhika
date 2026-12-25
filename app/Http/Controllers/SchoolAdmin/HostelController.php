@@ -10,6 +10,7 @@ use App\Models\Staff;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class HostelController extends Controller
@@ -96,7 +97,14 @@ class HostelController extends Controller
     public function storeRoom(Request $request, Hostel $hostel)
     {
         $data = $request->validate([
-            'room_no'     => 'required|string|max:20',
+            'room_no'     => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('hostel_rooms', 'room_no')
+                    ->whereNull('deleted_at')
+                    ->where('hostel_id', $hostel->id),
+            ],
             'floor'       => 'nullable|string|max:20',
             'type'        => 'required|in:single,double,dormitory',
             'capacity'    => 'required|integer|min:1|max:50',
@@ -120,7 +128,15 @@ class HostelController extends Controller
     public function updateRoom(Request $request, Hostel $hostel, HostelRoom $room)
     {
         $data = $request->validate([
-            'room_no'     => 'required|string|max:20',
+            'room_no'     => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('hostel_rooms', 'room_no')
+                    ->whereNull('deleted_at')
+                    ->where('hostel_id', $hostel->id)
+                    ->ignore($room->id),
+            ],
             'floor'       => 'nullable|string|max:20',
             'type'        => 'required|in:single,double,dormitory',
             'capacity'    => 'required|integer|min:1|max:50',

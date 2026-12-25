@@ -15,6 +15,8 @@ class Package extends Model
         'max_students', 'max_staff', 'storage_gb', 'is_active', 'features',
     ];
 
+    protected $hidden = ['active_slug'];
+
     protected $casts = [
         'features'      => 'array',
         'is_active'     => 'boolean',

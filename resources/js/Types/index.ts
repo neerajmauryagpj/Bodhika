@@ -31,6 +31,11 @@ export interface School {
     updated_at: string;
 }
 
+export interface SchoolContext {
+    schools: Pick<School, 'id' | 'name' | 'status'>[];
+    activeSchoolId: number | null;
+}
+
 export interface AcademicYear {
     id: number;
     school_id: number;
@@ -46,6 +51,7 @@ export interface PageProps {
         user: User | null;
     };
     school: School | null;
+    schoolContext: SchoolContext | null;
     flash: {
         success?: string;
         error?: string;

@@ -11,4 +11,6 @@ class Shift extends Model
     use BelongsToSchool, SoftDeletes;
 
     protected $fillable = ['school_id', 'name', 'start_time', 'end_time'];
+
+    protected $hidden = ['active_name'];
 }

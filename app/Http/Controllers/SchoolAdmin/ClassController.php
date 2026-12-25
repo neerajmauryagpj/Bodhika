@@ -20,16 +20,18 @@ class ClassController extends Controller
     {
         $this->authorizeSchoolSetup('view');
 
-        $classes = SchoolClass::withCount(['sections', 'subjects'])
+        $schoolId = $this->getSchoolId();
+        $classes = SchoolClass::where('school_id', $schoolId)
+            ->withCount(['sections', 'subjects'])
             ->orderBy('numeric_name')
             ->orderBy('name')
             ->get();
 
         return Inertia::render('SchoolAdmin/Classes/Index', [
             'classes' => $classes,
-            'canManage' => request()->user()->can('school-setup.create')
-                && request()->user()->can('school-setup.edit'),
-            'canDelete' => request()->user()->can('school-setup.delete'),
+            'canManage' => $this->canManageSchoolSetup('create')
+                && $this->canManageSchoolSetup('edit'),
+            'canDelete' => $this->canManageSchoolSetup('delete'),
         ]);
     }
 
@@ -42,13 +44,15 @@ class ClassController extends Controller
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('classes', 'name')->where('school_id', $request->user()->school_id),
+                Rule::unique('classes', 'name')
+                    ->where('school_id', $this->getSchoolId())
+                    ->whereNull('deleted_at'),
             ],
             'numeric_name' => 'nullable|integer|min:1',
             'capacity'     => 'nullable|integer|min:0',
         ]);
 
-        SchoolClass::create($data);
+        SchoolClass::create(array_merge($data, ['school_id' => $this->getSchoolId()]));
 
         return back()->with('success', 'Class created.');
     }
@@ -56,6 +60,7 @@ class ClassController extends Controller
     public function update(Request $request, SchoolClass $class): RedirectResponse
     {
         $this->authorizeSchoolSetup('edit');
+        abort_unless((int) $class->school_id === $this->getSchoolId(), 404);
 
         $data = $request->validate([
             'name'         => [
@@ -63,7 +68,8 @@ class ClassController extends Controller
                 'string',
                 'max:100',
                 Rule::unique('classes', 'name')
-                    ->where('school_id', $request->user()->school_id)
+                    ->where('school_id', $this->getSchoolId())
+                    ->whereNull('deleted_at')
                     ->ignore($class->id),
             ],
             'numeric_name' => 'nullable|integer|min:1',
@@ -78,6 +84,7 @@ class ClassController extends Controller
     public function destroy(SchoolClass $class, SchoolSetupDeletionGuard $deletionGuard): RedirectResponse
     {
         $this->authorizeSchoolSetup('delete');
+        abort_unless((int) $class->school_id === $this->getSchoolId(), 404);
 
         if ($deletionGuard->hasDependents('classes', $class)) {
             return back()->with('error', 'This class cannot be deleted while other school records depend on it.');

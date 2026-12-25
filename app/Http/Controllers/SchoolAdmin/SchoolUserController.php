@@ -67,7 +67,11 @@ class SchoolUserController extends Controller
 
         $data = $request->validate([
             'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email',
+            'email'    => [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->whereNull('deleted_at'),
+            ],
             'phone'    => 'nullable|string|max:20',
             'password' => 'required|string|min:8',
             'role'     => ['required', 'string', Rule::in($this->allowedRoles())],
@@ -97,7 +101,11 @@ class SchoolUserController extends Controller
 
         $data = $request->validate([
             'name'     => 'required|string|max:255',
-            'email'    => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
+            'email'    => [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->whereNull('deleted_at')->ignore($user->id),
+            ],
             'phone'    => 'nullable|string|max:20',
             'password' => 'nullable|string|min:8',
             'role'     => ['required', 'string', Rule::in($this->allowedRoles())],

@@ -14,6 +14,8 @@ class Coupon extends Model
         'max_uses', 'used_count', 'is_active', 'description',
     ];
 
+    protected $hidden = ['active_code'];
+
     protected $casts = [
         'expires_at' => 'date',
         'is_active'  => 'boolean',

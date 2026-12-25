@@ -21,18 +21,23 @@ class SubjectController extends Controller
     {
         $this->authorizeSchoolSetup('view');
 
-        $subjects = Subject::with('schoolClass')
+        $schoolId = $this->getSchoolId();
+        $subjects = Subject::where('school_id', $schoolId)
+            ->with('schoolClass')
             ->orderBy('name')
             ->get();
 
-        $classes = SchoolClass::orderBy('numeric_name')->orderBy('name')->get(['id', 'name']);
+        $classes = SchoolClass::where('school_id', $schoolId)
+            ->orderBy('numeric_name')
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         return Inertia::render('SchoolAdmin/Subjects/Index', [
             'subjects' => $subjects,
             'classes'  => $classes,
-            'canManage' => request()->user()->can('school-setup.create')
-                && request()->user()->can('school-setup.edit'),
-            'canDelete' => request()->user()->can('school-setup.delete'),
+            'canManage' => $this->canManageSchoolSetup('create')
+                && $this->canManageSchoolSetup('edit'),
+            'canDelete' => $this->canManageSchoolSetup('delete'),
         ]);
     }
 
@@ -45,7 +50,7 @@ class SubjectController extends Controller
                 'required',
                 'integer',
                 Rule::exists('classes', 'id')
-                    ->where('school_id', $request->user()->school_id)
+                    ->where('school_id', $this->getSchoolId())
                     ->whereNull('deleted_at'),
             ],
             'name'       => [
@@ -53,7 +58,8 @@ class SubjectController extends Controller
                 'string',
                 'max:150',
                 Rule::unique('subjects', 'name')
-                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at')
+                    ->where('school_id', $this->getSchoolId())
                     ->where('class_id', $request->input('class_id')),
             ],
             'code'       => [
@@ -61,7 +67,8 @@ class SubjectController extends Controller
                 'string',
                 'max:20',
                 Rule::unique('subjects', 'code')
-                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at')
+                    ->where('school_id', $this->getSchoolId())
                     ->where('class_id', $request->input('class_id')),
             ],
             'type'       => 'required|in:theory,practical',
@@ -69,7 +76,7 @@ class SubjectController extends Controller
             'pass_marks' => 'nullable|integer|min:1',
         ]);
 
-        Subject::create($data);
+        Subject::create(array_merge($data, ['school_id' => $this->getSchoolId()]));
 
         return back()->with('success', 'Subject created.');
     }
@@ -81,13 +88,14 @@ class SubjectController extends Controller
     ): RedirectResponse
     {
         $this->authorizeSchoolSetup('edit');
+        abort_unless((int) $subject->school_id === $this->getSchoolId(), 404);
 
         $data = $request->validate([
             'class_id'   => [
                 'required',
                 'integer',
                 Rule::exists('classes', 'id')
-                    ->where('school_id', $request->user()->school_id)
+                    ->where('school_id', $this->getSchoolId())
                     ->whereNull('deleted_at'),
             ],
             'name'       => [
@@ -95,7 +103,8 @@ class SubjectController extends Controller
                 'string',
                 'max:150',
                 Rule::unique('subjects', 'name')
-                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at')
+                    ->where('school_id', $this->getSchoolId())
                     ->where('class_id', $request->input('class_id'))
                     ->ignore($subject->id),
             ],
@@ -104,7 +113,8 @@ class SubjectController extends Controller
                 'string',
                 'max:20',
                 Rule::unique('subjects', 'code')
-                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at')
+                    ->where('school_id', $this->getSchoolId())
                     ->where('class_id', $request->input('class_id'))
                     ->ignore($subject->id),
             ],
@@ -128,6 +138,7 @@ class SubjectController extends Controller
     public function destroy(Subject $subject, SchoolSetupDeletionGuard $deletionGuard): RedirectResponse
     {
         $this->authorizeSchoolSetup('delete');
+        abort_unless((int) $subject->school_id === $this->getSchoolId(), 404);
 
         if ($deletionGuard->hasDependents('subjects', $subject)) {
             return back()->with('error', 'This subject cannot be deleted while other school records depend on it.');

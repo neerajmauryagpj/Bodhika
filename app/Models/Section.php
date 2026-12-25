@@ -13,6 +13,8 @@ class Section extends Model
 
     protected $fillable = ['school_id', 'class_id', 'name', 'capacity'];
 
+    protected $hidden = ['active_name'];
+
     public function schoolClass(): BelongsTo
     {
         return $this->belongsTo(SchoolClass::class, 'class_id');

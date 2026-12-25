@@ -145,7 +145,7 @@ class SchoolSetupControllerTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_unique_name_validation_covers_soft_deleted_records(): void
+    public function test_unique_name_validation_ignores_soft_deleted_records_but_rejects_active_duplicates(): void
     {
         $school = $this->school('School One');
         $this->authenticateForSchool($school);
@@ -154,6 +154,10 @@ class SchoolSetupControllerTest extends TestCase
             'name' => 'Grade 4',
         ]);
         $class->delete();
+
+        $this->postJson('/api/v1/school/classes', ['name' => 'Grade 4'])
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'Grade 4');
 
         $this->postJson('/api/v1/school/classes', ['name' => 'Grade 4'])
             ->assertUnprocessable()

@@ -17,6 +17,8 @@ class SchoolClass extends Model
         'school_id', 'name', 'numeric_name', 'capacity', 'class_teacher_id',
     ];
 
+    protected $hidden = ['active_name'];
+
     public function sections(): HasMany
     {
         return $this->hasMany(Section::class, 'class_id');

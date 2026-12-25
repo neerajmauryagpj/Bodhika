@@ -129,7 +129,7 @@ class ReportController extends Controller
     {
         $schools  = School::count();
         $students = Student::withoutGlobalScopes()->count();
-        $revenue  = FeePayment::sum('amount_paid');
+        $revenue  = FeePayment::withoutGlobalScopes()->sum('amount_paid');
 
         return ['schools' => $schools, 'totalStudents' => $students, 'totalStaff' => 0, 'attendancePct' => 0, 'monthFees' => $revenue, 'pendingFees' => 0, 'feeChart' => [], 'attChart' => [], 'pendingHomework' => 0, 'recentActivity' => collect()];
     }

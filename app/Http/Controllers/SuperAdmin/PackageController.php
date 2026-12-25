@@ -36,7 +36,20 @@ class PackageController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name'          => 'required|string|max:100',
+            'name'          => [
+                'required',
+                'string',
+                'max:100',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! is_string($value)) {
+                        return;
+                    }
+
+                    if (Package::query()->where('slug', Str::slug($value))->exists()) {
+                        $fail('The name has already been taken.');
+                    }
+                },
+            ],
             'description'   => 'nullable|string|max:500',
             'price_monthly' => 'required|numeric|min:0',
             'price_yearly'  => 'required|numeric|min:0',

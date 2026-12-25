@@ -23,6 +23,8 @@ class School extends Model
         'settings' => 'array',
     ];
 
+    protected $hidden = ['active_slug'];
+
     protected static function booted(): void
     {
         static::creating(function (School $school) {

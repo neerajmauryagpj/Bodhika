@@ -15,6 +15,8 @@ class Subject extends Model
         'school_id', 'class_id', 'name', 'code', 'type', 'full_marks', 'pass_marks',
     ];
 
+    protected $hidden = ['active_name', 'active_code'];
+
     public function schoolClass(): BelongsTo
     {
         return $this->belongsTo(SchoolClass::class, 'class_id');

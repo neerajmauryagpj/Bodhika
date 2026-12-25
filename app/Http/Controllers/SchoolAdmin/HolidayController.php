@@ -20,27 +20,28 @@ class HolidayController extends Controller
         $this->authorizeSchoolSetup('view');
 
         return Inertia::render('SchoolAdmin/Holidays/Index', [
-            'holidays' => Holiday::orderBy('date')->get(),
-            'canManage' => request()->user()->can('school-setup.create')
-                && request()->user()->can('school-setup.edit'),
-            'canDelete' => request()->user()->can('school-setup.delete'),
+            'holidays' => Holiday::where('school_id', $this->getSchoolId())->orderBy('date')->get(),
+            'canManage' => $this->canManageSchoolSetup('create')
+                && $this->canManageSchoolSetup('edit'),
+            'canDelete' => $this->canManageSchoolSetup('delete'),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $this->authorizeSchoolSetup('create');
+        $schoolId = $this->getSchoolId();
 
         $data = $request->validate([
             'name'        => 'required|string|max:150',
             'date'        => [
                 'required',
                 'date',
-                Rule::unique('holidays', 'date')->where('school_id', $request->user()->school_id),
-                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                Rule::unique('holidays', 'date')->where('school_id', $schoolId),
+                function (string $attribute, mixed $value, \Closure $fail) use ($schoolId): void {
                     if (
                         Holiday::withoutGlobalScopes()
-                            ->where('school_id', $request->user()->school_id)
+                            ->where('school_id', $schoolId)
                             ->whereDate('date', $value)
                             ->exists()
                     ) {
@@ -51,7 +52,7 @@ class HolidayController extends Controller
             'description' => 'nullable|string|max:300',
         ]);
 
-        Holiday::create($data);
+        Holiday::create(array_merge($data, ['school_id' => $schoolId]));
 
         return back()->with('success', 'Holiday added.');
     }
@@ -59,6 +60,8 @@ class HolidayController extends Controller
     public function update(Request $request, Holiday $holiday): RedirectResponse
     {
         $this->authorizeSchoolSetup('edit');
+        abort_unless((int) $holiday->school_id === $this->getSchoolId(), 404);
+        $schoolId = $this->getSchoolId();
 
         $data = $request->validate([
             'name'        => 'required|string|max:150',
@@ -66,11 +69,11 @@ class HolidayController extends Controller
                 'required',
                 'date',
                 Rule::unique('holidays', 'date')
-                    ->where('school_id', $request->user()->school_id)
+                    ->where('school_id', $schoolId)
                     ->ignore($holiday->id),
-                function (string $attribute, mixed $value, \Closure $fail) use ($request, $holiday): void {
+                function (string $attribute, mixed $value, \Closure $fail) use ($schoolId, $holiday): void {
                     $duplicate = Holiday::withoutGlobalScopes()
-                        ->where('school_id', $request->user()->school_id)
+                        ->where('school_id', $schoolId)
                         ->whereDate('date', $value)
                         ->where('id', '!=', $holiday->id)
                         ->exists();
@@ -91,6 +94,7 @@ class HolidayController extends Controller
     public function destroy(Holiday $holiday): RedirectResponse
     {
         $this->authorizeSchoolSetup('delete');
+        abort_unless((int) $holiday->school_id === $this->getSchoolId(), 404);
 
         $holiday->delete();
 

@@ -20,10 +20,10 @@ class ShiftController extends Controller
         $this->authorizeSchoolSetup('view');
 
         return Inertia::render('SchoolAdmin/Shifts/Index', [
-            'shifts' => Shift::orderBy('start_time')->get(),
-            'canManage' => request()->user()->can('school-setup.create')
-                && request()->user()->can('school-setup.edit'),
-            'canDelete' => request()->user()->can('school-setup.delete'),
+            'shifts' => Shift::where('school_id', $this->getSchoolId())->orderBy('start_time')->get(),
+            'canManage' => $this->canManageSchoolSetup('create')
+                && $this->canManageSchoolSetup('edit'),
+            'canDelete' => $this->canManageSchoolSetup('delete'),
         ]);
     }
 
@@ -36,13 +36,15 @@ class ShiftController extends Controller
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('shifts', 'name')->where('school_id', $request->user()->school_id),
+                Rule::unique('shifts', 'name')
+                    ->whereNull('deleted_at')
+                    ->where('school_id', $this->getSchoolId()),
             ],
             'start_time' => 'required|date_format:H:i',
             'end_time'   => 'required|date_format:H:i|after_or_equal:start_time',
         ]);
 
-        Shift::create($data);
+        Shift::create(array_merge($data, ['school_id' => $this->getSchoolId()]));
 
         return back()->with('success', 'Shift created.');
     }
@@ -50,6 +52,7 @@ class ShiftController extends Controller
     public function update(Request $request, Shift $shift): RedirectResponse
     {
         $this->authorizeSchoolSetup('edit');
+        abort_unless((int) $shift->school_id === $this->getSchoolId(), 404);
 
         $data = $request->validate([
             'name'       => [
@@ -57,7 +60,8 @@ class ShiftController extends Controller
                 'string',
                 'max:100',
                 Rule::unique('shifts', 'name')
-                    ->where('school_id', $request->user()->school_id)
+                    ->whereNull('deleted_at')
+                    ->where('school_id', $this->getSchoolId())
                     ->ignore($shift->id),
             ],
             'start_time' => 'required|date_format:H:i',
@@ -72,6 +76,7 @@ class ShiftController extends Controller
     public function destroy(Shift $shift): RedirectResponse
     {
         $this->authorizeSchoolSetup('delete');
+        abort_unless((int) $shift->school_id === $this->getSchoolId(), 404);
 
         $shift->delete();
 

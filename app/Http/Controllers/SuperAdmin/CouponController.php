@@ -22,7 +22,12 @@ class CouponController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'code'        => 'required|string|max:50|unique:coupons,code',
+            'code'        => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('coupons', 'code')->whereNull('deleted_at'),
+            ],
             'type'        => 'required|in:percent,fixed',
             'value'       => 'required|numeric|min:0',
             'expires_at'  => 'nullable|date',
@@ -38,7 +43,12 @@ class CouponController extends Controller
     public function update(Request $request, Coupon $coupon): RedirectResponse
     {
         $data = $request->validate([
-            'code'        => ['required', 'string', 'max:50', Rule::unique('coupons', 'code')->ignore($coupon->id)],
+            'code'        => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('coupons', 'code')->whereNull('deleted_at')->ignore($coupon->id),
+            ],
             'type'        => 'required|in:percent,fixed',
             'value'       => 'required|numeric|min:0',
             'expires_at'  => 'nullable|date',

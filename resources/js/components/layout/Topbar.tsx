@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Moon, Sun, LogOut, User, Menu, KeyRound } from 'lucide-react';
+import { Moon, Sun, LogOut, User, Menu, KeyRound, School } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +11,7 @@ import { useAuthStore } from '@/Stores/useAuthStore';
 import { useUIStore } from '@/Stores/useUIStore';
 import { useEffect } from 'react';
 import type { PageProps } from '@/Types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const roleColors: Record<string, string> = {
     'super-admin':   'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
@@ -29,7 +30,7 @@ interface TopbarProps {
 }
 
 export default function Topbar({ title, breadcrumbs }: TopbarProps) {
-    const { auth } = usePage<PageProps>().props;
+    const { auth, schoolContext } = usePage<PageProps>().props;
     const { theme, setTheme } = useAuthStore();
     const { toggleSidebar } = useUIStore();
 
@@ -78,6 +79,30 @@ export default function Topbar({ title, breadcrumbs }: TopbarProps) {
 
             {/* Right */}
             <div className="flex items-center gap-2">
+                {user?.role === 'super-admin' && schoolContext && (
+                    <div className="flex items-center gap-2">
+                        <School className="hidden sm:block w-4 h-4 text-slate-400" aria-hidden="true" />
+                        <Select
+                            value={schoolContext.activeSchoolId?.toString() ?? 'none'}
+                            onValueChange={(value) => router.post('/super-admin/school-context', {
+                                school_id: value === 'none' ? null : Number(value),
+                            }, { preserveScroll: true })}
+                        >
+                            <SelectTrigger aria-label="Select school context" className="w-36 sm:w-52">
+                                <SelectValue placeholder="Select school" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">Select school</SelectItem>
+                                {schoolContext.schools.map((school) => (
+                                    <SelectItem key={school.id} value={school.id.toString()}>
+                                        {school.name}{school.status !== 'active' ? ` (${school.status})` : ''}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                )}
+
                 {/* Theme toggle */}
                 <Button
                     variant="ghost"

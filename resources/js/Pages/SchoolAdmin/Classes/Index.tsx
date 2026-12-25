@@ -21,7 +21,10 @@ interface Props extends PageProps {
 
 const schema = z.object({
     name:         z.string().min(1, 'Name is required'),
-    numeric_name: z.coerce.number().int().positive().nullable().optional(),
+    numeric_name: z.preprocess(
+        (value) => value === '' || value === null ? undefined : value,
+        z.coerce.number().int().positive().optional(),
+    ),
     capacity:     z.coerce.number().int().min(0).optional(),
 });
 type FormData = z.infer<typeof schema>;

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\PlatformSetting;
+use App\Models\School;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -48,6 +49,9 @@ class HandleInertiaRequests extends Middleware
                     'school_id' => $request->user()->school_id ?? null,
                 ] : null,
             ],
+            'schoolContext' => fn () => $request->user()?->hasRole('super-admin')
+                ? $this->schoolContext($request)
+                : null,
             'flash' => [
                 'success' => fn () => session('success'),
                 'error'   => fn () => session('error'),
@@ -57,6 +61,22 @@ class HandleInertiaRequests extends Middleware
                 $path = PlatformSetting::get('platform_favicon');
                 return $path ? asset('storage/' . $path) : null;
             }),
+        ];
+    }
+
+    private function schoolContext(Request $request): array
+    {
+        $schools = School::query()->orderBy('name')->get(['id', 'name', 'status']);
+        $activeSchoolId = (int) $request->session()->get('active_school_id', 0);
+
+        if (! $schools->contains('id', $activeSchoolId)) {
+            $request->session()->forget('active_school_id');
+            $activeSchoolId = 0;
+        }
+
+        return [
+            'schools' => $schools,
+            'activeSchoolId' => $activeSchoolId ?: null,
         ];
     }
 }

@@ -29,7 +29,11 @@ class ProfileController extends Controller
 
         $data = $request->validate([
             'name'  => 'required|string|max:255',
-            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('users', 'email')->whereNull('deleted_at')->ignore($user->id),
+            ],
             'phone' => 'nullable|string|max:20',
         ]);
 
